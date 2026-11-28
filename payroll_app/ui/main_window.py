@@ -103,7 +103,7 @@ class MainWindow(QMainWindow):
         v_info = QVBoxLayout(info_frame)
         v_info.setContentsMargins(0, 0, 0, 0)
         v_info.setSpacing(2)
-        lbl_mode = QLabel("🟢 Offline Standalone")
+        lbl_mode = QLabel("Offline Standalone")
         lbl_mode.setStyleSheet("color: #4ADE80; font-size: 11px; font-weight: 600;")
         lbl_ver = QLabel(f"Version {APP_VERSION}")
         lbl_ver.setStyleSheet("color: #64748B; font-size: 10.5px;")
@@ -124,7 +124,7 @@ class MainWindow(QMainWindow):
         # Top Header Bar
         top_bar = QFrame()
         top_bar.setObjectName("TopHeaderBar")
-        top_bar.setFixedHeight(54)
+        top_bar.setFixedHeight(50)
         h_top = QHBoxLayout(top_bar)
         h_top.setContentsMargins(20, 0, 20, 0)
 
@@ -136,18 +136,18 @@ class MainWindow(QMainWindow):
         # Company badge
         comp_rows = DatabaseManager.execute_query("SELECT name FROM companies LIMIT 1")
         comp_name = comp_rows[0]["name"] if comp_rows else COMPANY_DEFAULT_NAME
-        lbl_company = QLabel(f"🏢 {comp_name}")
+        lbl_company = QLabel(comp_name)
         lbl_company.setStyleSheet("font-size: 12.5px; font-weight: 600; color: #1E293B; margin-right: 16px;")
         h_top.addWidget(lbl_company)
 
         # User Profile Badge
         user = UserSession.get_current_user()
         username = user["username"] if user else "Administrator"
-        lbl_user = QLabel(f"👤 {username}")
+        lbl_user = QLabel(f"User: {username}")
         lbl_user.setStyleSheet("font-size: 12px; font-weight: 600; color: #2563EB; background: #EFF6FF; padding: 5px 12px; border-radius: 6px;")
         h_top.addWidget(lbl_user)
 
-        btn_fs = QPushButton("⛶ Fullscreen (F11)")
+        btn_fs = QPushButton("Fullscreen (F11)")
         btn_fs.setObjectName("SecondaryBtn")
         btn_fs.setFixedHeight(30)
         btn_fs.clicked.connect(self.toggle_fullscreen)

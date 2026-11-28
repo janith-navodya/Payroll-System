@@ -26,7 +26,7 @@ class SimpleAddEditEmployeeDialog(QDialog):
         super().__init__(parent)
         self.employee_id = employee_id
         self.setWindowTitle("Edit Employee" if employee_id else "Add New Employee")
-        self.resize(520, 560)
+        self.resize(540, 580)
         self.init_ui()
         if employee_id:
             self.load_data()
@@ -34,7 +34,7 @@ class SimpleAddEditEmployeeDialog(QDialog):
     def init_ui(self):
         v_main = QVBoxLayout(self)
         v_main.setContentsMargins(24, 20, 24, 20)
-        v_main.setSpacing(16)
+        v_main.setSpacing(14)
 
         # Header Title
         lbl_title = QLabel("Employee Information" if self.employee_id else "Register New Employee")
@@ -45,49 +45,62 @@ class SimpleAddEditEmployeeDialog(QDialog):
         form_frame.setObjectName("CardWidget")
         form = QFormLayout(form_frame)
         form.setContentsMargins(16, 16, 16, 16)
-        form.setSpacing(12)
+        form.setSpacing(10)
 
         self.txt_emp_no = QLineEdit()
         self.txt_emp_no.setPlaceholderText("e.g. EMP-001")
+        self.txt_emp_no.setMinimumHeight(28)
 
         self.txt_full_name = QLineEdit()
         self.txt_full_name.setPlaceholderText("Full Legal Name")
+        self.txt_full_name.setMinimumHeight(28)
 
         self.txt_nic = QLineEdit()
         self.txt_nic.setPlaceholderText("e.g. 199012345678 or 901234567V")
+        self.txt_nic.setMinimumHeight(28)
 
         self.txt_phone = QLineEdit()
         self.txt_phone.setPlaceholderText("e.g. 0771234567")
+        self.txt_phone.setMinimumHeight(28)
 
         self.spn_basic = QDoubleSpinBox()
         self.spn_basic.setRange(0, 10000000)
         self.spn_basic.setDecimals(2)
         self.spn_basic.setPrefix("Rs. ")
         self.spn_basic.setValue(50000.00)
+        self.spn_basic.setMinimumHeight(28)
 
         self.txt_epf_no = QLineEdit()
         self.txt_epf_no.setPlaceholderText("EPF Member Number (e.g. 101)")
+        self.txt_epf_no.setMinimumHeight(28)
 
         self.dt_joined = QDateEdit(calendarPopup=True)
         self.dt_joined.setDate(QDate.currentDate())
+        self.dt_joined.setMinimumHeight(28)
 
         self.txt_designation = QLineEdit()
         self.txt_designation.setPlaceholderText("e.g. Accounts Officer / Supervisor")
+        self.txt_designation.setMinimumHeight(28)
 
         self.cmb_status = QComboBox()
         self.cmb_status.addItems(["Active", "Inactive"])
+        self.cmb_status.setMinimumHeight(28)
 
         self.txt_address = QLineEdit()
         self.txt_address.setPlaceholderText("Residential Address (Optional)")
+        self.txt_address.setMinimumHeight(28)
 
         self.txt_bank_name = QLineEdit()
         self.txt_bank_name.setPlaceholderText("e.g. Bank of Ceylon / Commercial Bank")
+        self.txt_bank_name.setMinimumHeight(28)
 
         self.txt_acc_no = QLineEdit()
         self.txt_acc_no.setPlaceholderText("Account Number")
+        self.txt_acc_no.setMinimumHeight(28)
 
         self.txt_branch = QLineEdit()
         self.txt_branch.setPlaceholderText("Branch Name")
+        self.txt_branch.setMinimumHeight(28)
 
         form.addRow("Employee ID *:", self.txt_emp_no)
         form.addRow("Full Name *:", self.txt_full_name)
@@ -111,10 +124,14 @@ class SimpleAddEditEmployeeDialog(QDialog):
 
         btn_cancel = QPushButton("Cancel")
         btn_cancel.setObjectName("SecondaryBtn")
+        btn_cancel.setMinimumHeight(32)
+        btn_cancel.setFixedWidth(90)
         btn_cancel.clicked.connect(self.reject)
 
         btn_save = QPushButton("Save Employee")
         btn_save.setObjectName("PrimaryBtn")
+        btn_save.setMinimumHeight(32)
+        btn_save.setFixedWidth(130)
         btn_save.clicked.connect(self.save_employee)
 
         h_btn.addWidget(btn_cancel)
@@ -126,7 +143,7 @@ class SimpleAddEditEmployeeDialog(QDialog):
         if not emp:
             return
         self.txt_emp_no.setText(emp["employee_number"])
-        self.txt_emp_no.setEnabled(False)  # keep ID immutable on edit
+        self.txt_emp_no.setEnabled(False)
         self.txt_full_name.setText(emp["full_name"])
         self.txt_nic.setText(emp["nic_number"])
         self.txt_phone.setText(emp.get("contact_number") or emp.get("phone_primary") or "")
@@ -222,7 +239,7 @@ class EmployeeDetailViewDialog(QDialog):
         self.emp = EmployeeService.get_employee_by_id(employee_id)
         emp_name = self.emp["full_name"] if self.emp else "Employee"
         self.setWindowTitle(f"Employee Profile - {emp_name}")
-        self.resize(760, 560)
+        self.resize(780, 560)
         self.init_ui()
 
     def init_ui(self):
@@ -236,9 +253,7 @@ class EmployeeDetailViewDialog(QDialog):
 
         tabs = QTabWidget()
 
-        # ----------------------------------------------------
         # TAB 1: Personal Details
-        # ----------------------------------------------------
         t1 = QWidget()
         f1 = QFormLayout(t1)
         f1.setContentsMargins(20, 20, 20, 20)
@@ -253,9 +268,7 @@ class EmployeeDetailViewDialog(QDialog):
         f1.addRow("Status:", QLabel(self.emp.get("employment_status") or "Active"))
         tabs.addTab(t1, "1. Personal Details")
 
-        # ----------------------------------------------------
         # TAB 2: Salary Details
-        # ----------------------------------------------------
         t2 = QWidget()
         f2 = QFormLayout(t2)
         f2.setContentsMargins(20, 20, 20, 20)
@@ -268,9 +281,7 @@ class EmployeeDetailViewDialog(QDialog):
         f2.addRow("EPF Member Number:", QLabel(self.emp.get("epf_member_number") or "N/A"))
         tabs.addTab(t2, "2. Salary Details")
 
-        # ----------------------------------------------------
         # TAB 3: Attendance History
-        # ----------------------------------------------------
         t3 = QWidget()
         v3 = QVBoxLayout(t3)
         v3.setContentsMargins(14, 14, 14, 14)
@@ -300,9 +311,7 @@ class EmployeeDetailViewDialog(QDialog):
         v3.addWidget(tbl_att)
         tabs.addTab(t3, "3. Attendance History")
 
-        # ----------------------------------------------------
         # TAB 4: Salary History
-        # ----------------------------------------------------
         t4 = QWidget()
         v4 = QVBoxLayout(t4)
         v4.setContentsMargins(14, 14, 14, 14)
@@ -358,8 +367,8 @@ class EmployeesView(QWidget):
 
     def init_ui(self):
         main_layout = QVBoxLayout(self)
-        main_layout.setContentsMargins(24, 24, 24, 24)
-        main_layout.setSpacing(18)
+        main_layout.setContentsMargins(24, 20, 24, 20)
+        main_layout.setSpacing(14)
 
         # Header Title
         lbl_head = QLabel("EMPLOYEES MANAGEMENT")
@@ -370,24 +379,27 @@ class EmployeesView(QWidget):
         top_bar = QFrame()
         top_bar.setObjectName("CardWidget")
         h_top = QHBoxLayout(top_bar)
-        h_top.setContentsMargins(16, 12, 16, 12)
+        h_top.setContentsMargins(16, 10, 16, 10)
         h_top.setSpacing(12)
 
         lbl_search = QLabel("Search:")
         lbl_search.setStyleSheet("font-weight: 600; color: #64748B;")
         self.txt_search = QLineEdit()
         self.txt_search.setPlaceholderText("Search by employee ID, name, or NIC...")
+        self.txt_search.setMinimumHeight(32)
         self.txt_search.textChanged.connect(self.refresh_employees)
 
         lbl_status = QLabel("Status:")
         lbl_status.setStyleSheet("font-weight: 600; color: #64748B;")
         self.cmb_status = QComboBox()
         self.cmb_status.addItems(["All", "Active", "Inactive"])
+        self.cmb_status.setMinimumHeight(32)
         self.cmb_status.currentTextChanged.connect(self.refresh_employees)
 
-        self.btn_add_emp = QPushButton("+ ADD EMPLOYEE")
+        self.btn_add_emp = QPushButton("+ Add Employee")
         self.btn_add_emp.setObjectName("PrimaryBtn")
-        self.btn_add_emp.setFixedHeight(36)
+        self.btn_add_emp.setMinimumHeight(32)
+        self.btn_add_emp.setFixedWidth(140)
         self.btn_add_emp.clicked.connect(self.open_add_dialog)
 
         h_top.addWidget(lbl_search)
@@ -399,7 +411,6 @@ class EmployeesView(QWidget):
         main_layout.addWidget(top_bar)
 
         # Employees Table
-        # Columns: Employee ID, Employee Name, Basic Salary, EPF Number, Contact Number, Status, Actions
         self.table = QTableWidget()
         self.table.setColumnCount(7)
         self.table.setHorizontalHeaderLabels([
@@ -412,7 +423,7 @@ class EmployeesView(QWidget):
         self.table.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeToContents)
         self.table.horizontalHeader().setSectionResizeMode(5, QHeaderView.ResizeToContents)
         self.table.horizontalHeader().setSectionResizeMode(6, QHeaderView.Fixed)
-        self.table.setColumnWidth(6, 210)
+        self.table.setColumnWidth(6, 260)  # Generous width so all 3 buttons are clearly visible
         self.table.setAlternatingRowColors(True)
         self.table.verticalHeader().setVisible(False)
         self.table.setSelectionBehavior(QTableWidget.SelectRows)
@@ -443,7 +454,7 @@ class EmployeesView(QWidget):
             item_epf = QTableWidgetItem(emp.get("epf_member_number") or "-")
             item_epf.setTextAlignment(Qt.AlignCenter)
 
-            item_contact = QTableWidgetItem(emp.get("phone_primary") or "-")
+            item_contact = QTableWidgetItem(emp.get("contact_number") or emp.get("phone_primary") or "-")
             item_contact.setTextAlignment(Qt.AlignCenter)
 
             status_str = emp.get("employment_status") or "Active"
@@ -461,26 +472,83 @@ class EmployeesView(QWidget):
             self.table.setItem(row_idx, 4, item_contact)
             self.table.setItem(row_idx, 5, item_status)
 
-            # Actions widget
+            # Actions widget - with explicit styling and minimum sizing so text is 100% visible
             action_widget = QWidget()
             h_action = QHBoxLayout(action_widget)
             h_action.setContentsMargins(4, 2, 4, 2)
             h_action.setSpacing(6)
 
             btn_view = QPushButton("View")
-            btn_view.setObjectName("SecondaryBtn")
-            btn_view.setFixedHeight(28)
+            btn_view.setStyleSheet("""
+                QPushButton {
+                    background-color: #EFF6FF;
+                    color: #2563EB;
+                    border: 1px solid #BFDBFE;
+                    border-radius: 4px;
+                    padding: 3px 8px;
+                    font-size: 11.5px;
+                    font-weight: 600;
+                    min-height: 22px;
+                }
+                QPushButton:hover {
+                    background-color: #DBEAFE;
+                }
+            """)
             btn_view.clicked.connect(lambda _, eid=emp_id: self.open_detail_dialog(eid))
 
             btn_edit = QPushButton("Edit")
-            btn_edit.setObjectName("SecondaryBtn")
-            btn_edit.setFixedHeight(28)
+            btn_edit.setStyleSheet("""
+                QPushButton {
+                    background-color: #F8FAFC;
+                    color: #475569;
+                    border: 1px solid #CBD5E1;
+                    border-radius: 4px;
+                    padding: 3px 8px;
+                    font-size: 11.5px;
+                    font-weight: 600;
+                    min-height: 22px;
+                }
+                QPushButton:hover {
+                    background-color: #F1F5F9;
+                }
+            """)
             btn_edit.clicked.connect(lambda _, eid=emp_id: self.open_edit_dialog(eid))
 
             is_active = (status_str == "Active")
-            btn_toggle = QPushButton("Deactivate" if is_active else "Activate")
-            btn_toggle.setObjectName("DangerBtn" if is_active else "SuccessBtn")
-            btn_toggle.setFixedHeight(28)
+            toggle_text = "Deactivate" if is_active else "Activate"
+            btn_toggle = QPushButton(toggle_text)
+            if is_active:
+                btn_toggle.setStyleSheet("""
+                    QPushButton {
+                        background-color: #FEF2F2;
+                        color: #DC2626;
+                        border: 1px solid #FECACA;
+                        border-radius: 4px;
+                        padding: 3px 8px;
+                        font-size: 11.5px;
+                        font-weight: 600;
+                        min-height: 22px;
+                    }
+                    QPushButton:hover {
+                        background-color: #FEE2E2;
+                    }
+                """)
+            else:
+                btn_toggle.setStyleSheet("""
+                    QPushButton {
+                        background-color: #F0FDF4;
+                        color: #16A34A;
+                        border: 1px solid #BBF7D0;
+                        border-radius: 4px;
+                        padding: 3px 8px;
+                        font-size: 11.5px;
+                        font-weight: 600;
+                        min-height: 22px;
+                    }
+                    QPushButton:hover {
+                        background-color: #DCFCE7;
+                    }
+                """)
             btn_toggle.clicked.connect(lambda _, eid=emp_id, act=is_active: self.toggle_employee_status(eid, act))
 
             h_action.addWidget(btn_view)

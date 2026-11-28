@@ -9,12 +9,11 @@ from typing import Optional
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QDateEdit,
     QComboBox, QTableWidget, QTableWidgetItem, QHeaderView, QMessageBox,
-    QDialog, QFrame, QLineEdit
+    QDialog, QFrame
 )
 from PySide6.QtCore import Qt, QDate
 from ...database.connection import DatabaseManager
 from ...services.attendance_service import AttendanceService
-from ...engines.attendance_engine import AttendanceEngine
 
 
 class MonthlyAttendanceDialog(QDialog):
@@ -22,7 +21,7 @@ class MonthlyAttendanceDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setWindowTitle("Monthly Attendance Summary")
-        self.resize(800, 520)
+        self.resize(860, 520)
         self.init_ui()
         self.load_summary()
 
@@ -39,9 +38,10 @@ class MonthlyAttendanceDialog(QDialog):
         h_ctrl.addStretch()
 
         lbl_m = QLabel("Month:")
-        lbl_m.setStyleSheet("font-weight: 600; color: #64748B;")
+        lbl_m.setStyleSheet("font-weight: 600; color: #1E293B;")
         today = date.today()
         self.cmb_month = QComboBox()
+        self.cmb_month.setMinimumHeight(30)
         for m in range(1, 13):
             self.cmb_month.addItem(f"{today.year} - Month {m:02d}", (today.year, m))
         self.cmb_month.setCurrentIndex(today.month - 1)
@@ -64,6 +64,7 @@ class MonthlyAttendanceDialog(QDialog):
         self.table.horizontalHeader().setSectionResizeMode(5, QHeaderView.ResizeToContents)
         self.table.setAlternatingRowColors(True)
         self.table.verticalHeader().setVisible(False)
+        self.table.setSelectionBehavior(QTableWidget.SelectRows)
         v.addWidget(self.table)
 
         btn_close = QPushButton("Close")
@@ -99,12 +100,24 @@ class MonthlyAttendanceDialog(QDialog):
 
         for r_idx, r in enumerate(rows):
             ot_hours = round(r["total_ot"] / 60.0, 1)
-            self.table.setItem(r_idx, 0, QTableWidgetItem(r["employee_number"]))
-            self.table.setItem(r_idx, 1, QTableWidgetItem(r["full_name"]))
-            self.table.setItem(r_idx, 2, QTableWidgetItem(str(r["days_present"] or 0)))
-            self.table.setItem(r_idx, 3, QTableWidgetItem(str(r["days_absent"] or 0)))
-            self.table.setItem(r_idx, 4, QTableWidgetItem(str(r["total_late"] or 0)))
-            self.table.setItem(r_idx, 5, QTableWidgetItem(str(ot_hours)))
+            item0 = QTableWidgetItem(r["employee_number"])
+            item0.setTextAlignment(Qt.AlignCenter)
+            item1 = QTableWidgetItem(r["full_name"])
+            item2 = QTableWidgetItem(str(r["days_present"] or 0))
+            item2.setTextAlignment(Qt.AlignCenter)
+            item3 = QTableWidgetItem(str(r["days_absent"] or 0))
+            item3.setTextAlignment(Qt.AlignCenter)
+            item4 = QTableWidgetItem(str(r["total_late"] or 0))
+            item4.setTextAlignment(Qt.AlignCenter)
+            item5 = QTableWidgetItem(str(ot_hours))
+            item5.setTextAlignment(Qt.AlignCenter)
+
+            self.table.setItem(r_idx, 0, item0)
+            self.table.setItem(r_idx, 1, item1)
+            self.table.setItem(r_idx, 2, item2)
+            self.table.setItem(r_idx, 3, item3)
+            self.table.setItem(r_idx, 4, item4)
+            self.table.setItem(r_idx, 5, item5)
 
 
 class AttendanceView(QWidget):
@@ -119,8 +132,8 @@ class AttendanceView(QWidget):
 
     def init_ui(self):
         main_layout = QVBoxLayout(self)
-        main_layout.setContentsMargins(24, 24, 24, 24)
-        main_layout.setSpacing(16)
+        main_layout.setContentsMargins(24, 20, 24, 20)
+        main_layout.setSpacing(14)
 
         # Title
         lbl_head = QLabel("ATTENDANCE MANAGEMENT")
@@ -128,12 +141,15 @@ class AttendanceView(QWidget):
         main_layout.addWidget(lbl_head)
 
         # ----------------------------------------------------
-        # Top Control Area: Date Selector + Navigation Buttons
+        # Top Control Area: Date Selector + Clean Navigation
         # ----------------------------------------------------
         top_frame = QFrame()
         top_frame.setObjectName("CardWidget")
-        h_ctrl = QHBoxLayout(top_frame)
-        h_ctrl.setContentsMargins(16, 12, 16, 12)
+        v_top = QVBoxLayout(top_frame)
+        v_top.setContentsMargins(16, 12, 16, 12)
+        v_top.setSpacing(10)
+
+        h_ctrl = QHBoxLayout()
         h_ctrl.setSpacing(10)
 
         lbl_date = QLabel("Select Date:")
@@ -142,41 +158,50 @@ class AttendanceView(QWidget):
         self.dt_picker.setDate(QDate.currentDate())
         self.dt_picker.setDisplayFormat("yyyy-MM-dd (ddd)")
         self.dt_picker.setFixedWidth(160)
+        self.dt_picker.setMinimumHeight(32)
         self.dt_picker.dateChanged.connect(self.on_date_changed)
 
-        btn_today = QPushButton("TODAY")
+        btn_today = QPushButton("Today")
         btn_today.setObjectName("SecondaryBtn")
+        btn_today.setMinimumHeight(32)
         btn_today.clicked.connect(lambda: self.dt_picker.setDate(QDate.currentDate()))
 
-        btn_prev = QPushButton("◀ PREVIOUS DAY")
+        btn_prev = QPushButton("Previous Day")
         btn_prev.setObjectName("SecondaryBtn")
+        btn_prev.setMinimumHeight(32)
         btn_prev.clicked.connect(self.prev_day)
 
-        btn_next = QPushButton("NEXT DAY ▶")
+        btn_next = QPushButton("Next Day")
         btn_next.setObjectName("SecondaryBtn")
+        btn_next.setMinimumHeight(32)
         btn_next.clicked.connect(self.next_day)
-
-        btn_fast_fill = QPushButton("⚡ FAST FILL: ALL PRESENT")
-        btn_fast_fill.setObjectName("SecondaryBtn")
-        btn_fast_fill.clicked.connect(self.fast_fill_all_present)
-
-        self.btn_save = QPushButton("💾 SAVE ATTENDANCE")
-        self.btn_save.setObjectName("PrimaryBtn")
-        self.btn_save.clicked.connect(self.save_attendance)
-
-        btn_monthly = QPushButton("📅 VIEW MONTHLY ATTENDANCE")
-        btn_monthly.setObjectName("SecondaryBtn")
-        btn_monthly.clicked.connect(self.open_monthly_summary)
 
         h_ctrl.addWidget(lbl_date)
         h_ctrl.addWidget(self.dt_picker)
         h_ctrl.addWidget(btn_today)
         h_ctrl.addWidget(btn_prev)
         h_ctrl.addWidget(btn_next)
-        h_ctrl.addWidget(btn_fast_fill)
         h_ctrl.addStretch()
+
+        btn_fast_fill = QPushButton("Fast Fill: All Present")
+        btn_fast_fill.setObjectName("SecondaryBtn")
+        btn_fast_fill.setMinimumHeight(32)
+        btn_fast_fill.clicked.connect(self.fast_fill_all_present)
+
+        self.btn_save = QPushButton("Save Attendance")
+        self.btn_save.setObjectName("PrimaryBtn")
+        self.btn_save.setMinimumHeight(32)
+        self.btn_save.clicked.connect(self.save_attendance)
+
+        btn_monthly = QPushButton("View Monthly Summary")
+        btn_monthly.setObjectName("SecondaryBtn")
+        btn_monthly.setMinimumHeight(32)
+        btn_monthly.clicked.connect(self.open_monthly_summary)
+
+        h_ctrl.addWidget(btn_fast_fill)
         h_ctrl.addWidget(self.btn_save)
         h_ctrl.addWidget(btn_monthly)
+        v_top.addLayout(h_ctrl)
 
         main_layout.addWidget(top_frame)
 
@@ -208,6 +233,7 @@ class AttendanceView(QWidget):
         self.table.horizontalHeader().setSectionResizeMode(7, QHeaderView.ResizeToContents)
         self.table.setAlternatingRowColors(True)
         self.table.verticalHeader().setVisible(False)
+        self.table.setSelectionBehavior(QTableWidget.SelectRows)
         self.table.cellChanged.connect(self.on_table_cell_changed)
 
         main_layout.addWidget(self.table, 1)
@@ -298,7 +324,6 @@ class AttendanceView(QWidget):
         if self.is_loading:
             return
 
-        # Triggered when Actual IN (col 2), Actual OUT (col 4), or Status (col 7) is edited
         if col in (2, 4, 7):
             self.recalc_row(row)
 
@@ -315,7 +340,6 @@ class AttendanceView(QWidget):
         actual_out = aout_item.text().strip() if aout_item else ""
         status = status_item.text().strip() if status_item else "Present"
 
-        # If user marked Absent, reset times
         if status == "Absent":
             self.is_loading = True
             self.table.item(row, 5).setText("0")
@@ -333,7 +357,6 @@ class AttendanceView(QWidget):
                 t_sched = datetime.strptime(sched_in, "%H:%M")
                 t_act = datetime.strptime(actual_in, "%H:%M")
                 diff_sec = (t_act - t_sched).total_seconds()
-                # 5 minute grace period default
                 if diff_sec > (5 * 60):
                     late_min = int(diff_sec // 60)
             except Exception:
@@ -350,7 +373,6 @@ class AttendanceView(QWidget):
             except Exception:
                 pass
 
-        # Update status indicator
         new_status = status
         if late_min > 0 and status == "Present":
             new_status = "Late"
@@ -379,7 +401,7 @@ class AttendanceView(QWidget):
             status_item.setText("Present")
             self._apply_status_color(status_item, "Present")
         self.is_loading = False
-        QMessageBox.information(self, "Fast Fill Complete", "All employees marked Present with normal working hours. Click [SAVE ATTENDANCE] to save.")
+        QMessageBox.information(self, "Fast Fill Complete", "All employees filled with standard hours.\nClick [Save Attendance] to save.")
 
     def save_attendance(self):
         sel_date = self.dt_picker.date().toPython()
@@ -410,7 +432,7 @@ class AttendanceView(QWidget):
 
         try:
             AttendanceService.bulk_record_attendance(records)
-            QMessageBox.information(self, "Saved", f"Attendance for {len(records)} employees successfully saved!")
+            QMessageBox.information(self, "Saved", f"Attendance for {len(records)} employees saved successfully!")
         except Exception as e:
             QMessageBox.critical(self, "Error", f"Failed to save attendance:\n{str(e)}")
 

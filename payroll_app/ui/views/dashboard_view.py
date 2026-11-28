@@ -112,22 +112,22 @@ class DashboardView(QWidget):
 
         btn_add_emp = QPushButton("+ Add Employee")
         btn_add_emp.setObjectName("PrimaryBtn")
-        btn_add_emp.setFixedHeight(40)
+        btn_add_emp.setFixedHeight(38)
         btn_add_emp.clicked.connect(self._on_add_employee_clicked)
 
-        btn_attendance = QPushButton("📅 Mark Attendance")
+        btn_attendance = QPushButton("Mark Attendance")
         btn_attendance.setObjectName("SecondaryBtn")
-        btn_attendance.setFixedHeight(40)
+        btn_attendance.setFixedHeight(38)
         btn_attendance.clicked.connect(lambda: self.navigate_to_page.emit(2))
 
-        btn_salary = QPushButton("🧮 Calculate Salary")
+        btn_salary = QPushButton("Calculate Salary")
         btn_salary.setObjectName("SecondaryBtn")
-        btn_salary.setFixedHeight(40)
+        btn_salary.setFixedHeight(38)
         btn_salary.clicked.connect(lambda: self.navigate_to_page.emit(3))
 
-        btn_export = QPushButton("📊 Export Salary Sheet")
+        btn_export = QPushButton("Export Salary Sheet")
         btn_export.setObjectName("SecondaryBtn")
-        btn_export.setFixedHeight(40)
+        btn_export.setFixedHeight(38)
         btn_export.clicked.connect(lambda: self.navigate_to_page.emit(4))
 
         actions_layout.addWidget(btn_add_emp)

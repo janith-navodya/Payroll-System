@@ -333,15 +333,17 @@ class SalaryPayrollView(QWidget):
         lbl_select = QLabel("Select Payroll Period:")
         lbl_select.setStyleSheet("font-weight: 600; color: #1E293B;")
         self.cmb_periods = QComboBox()
-        self.cmb_periods.setMinimumWidth(320)
+        self.cmb_periods.setMinimumWidth(340)
+        self.cmb_periods.setMinimumHeight(32)
         self.cmb_periods.currentIndexChanged.connect(self.on_period_changed)
 
         btn_new_period = QPushButton("+ Custom Period")
         btn_new_period.setObjectName("SecondaryBtn")
+        btn_new_period.setMinimumHeight(32)
         btn_new_period.clicked.connect(self.open_new_period_dialog)
 
         self.lbl_badge = QLabel("DRAFT")
-        self.lbl_badge.setStyleSheet("font-weight: 700; padding: 4px 12px; border-radius: 4px; background-color: #FEF3C7; color: #92400E;")
+        self.lbl_badge.setStyleSheet("font-weight: 700; padding: 4px 12px; border-radius: 4px; background-color: #FEF3C7; color: #92400E; font-size: 11.5px;")
 
         h_p.addWidget(lbl_select)
         h_p.addWidget(self.cmb_periods)
@@ -382,23 +384,23 @@ class SalaryPayrollView(QWidget):
         v.setContentsMargins(16, 16, 16, 16)
         v.setSpacing(14)
 
-        # Action Buttons
+        # Action Buttons - Clean text without emoji glyph distortions
         h_act = QHBoxLayout()
         h_act.setSpacing(10)
 
-        self.btn_calculate = QPushButton("🧮 CALCULATE SALARY")
+        self.btn_calculate = QPushButton("Calculate Salary")
         self.btn_calculate.setObjectName("PrimaryBtn")
-        self.btn_calculate.setFixedHeight(38)
+        self.btn_calculate.setFixedHeight(36)
         self.btn_calculate.clicked.connect(self.calculate_payroll)
 
-        self.btn_finalize = QPushButton("🔒 FINALIZE PAYROLL")
+        self.btn_finalize = QPushButton("Finalize Payroll")
         self.btn_finalize.setObjectName("SuccessBtn")
-        self.btn_finalize.setFixedHeight(38)
+        self.btn_finalize.setFixedHeight(36)
         self.btn_finalize.clicked.connect(self.finalize_payroll)
 
-        self.btn_export = QPushButton("📊 EXPORT EXCEL")
+        self.btn_export = QPushButton("Export to Excel")
         self.btn_export.setObjectName("SecondaryBtn")
-        self.btn_export.setFixedHeight(38)
+        self.btn_export.setFixedHeight(36)
         self.btn_export.clicked.connect(self.export_excel)
 
         h_act.addWidget(self.btn_calculate)
@@ -603,6 +605,40 @@ class SalaryPayrollView(QWidget):
             (self.current_period_id,)
         )
 
+        if not entries:
+            # Display active staff in draft mode so table is never blank
+            draft_emps = DatabaseManager.execute_query(
+                "SELECT id, employee_number, full_name, basic_salary FROM employees WHERE employment_status = 'Active' ORDER BY employee_number ASC"
+            )
+            self.table_calc.setRowCount(len(draft_emps))
+            tot_draft_basic = Decimal("0.00")
+            for r_idx, r in enumerate(draft_emps):
+                basic = Decimal(str(r["basic_salary"] or 0))
+                tot_draft_basic += basic
+                cols = [
+                    r["employee_number"], r["full_name"], format_currency(basic),
+                    "0", "Rs. 0.00", "0.0", "Rs. 0.00", "Rs. 0.00", "Rs. 0.00",
+                    "Rs. 0.00", "Rs. 0.00", "Rs. 0.00", "Rs. 0.00", "Rs. 0.00",
+                    format_currency(basic), "Rs. 0.00", "Rs. 0.00"
+                ]
+                for c_idx, val in enumerate(cols):
+                    item = QTableWidgetItem(val)
+                    if c_idx in (0, 3, 5):
+                        item.setTextAlignment(Qt.AlignCenter)
+                    elif c_idx >= 2:
+                        item.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
+                    self.table_calc.setItem(r_idx, c_idx, item)
+
+            self.lbl_tot_basic.setText(f"Basic: {format_currency(tot_draft_basic)}")
+            self.lbl_tot_ot.setText("OT: Rs. 0.00")
+            self.lbl_tot_ded.setText("Deductions: Rs. 0.00")
+            self.lbl_tot_net.setText(f"Total Net Salary: {format_currency(tot_draft_basic)}")
+            self.lbl_tot_epf8.setText("EPF 8%: Rs. 0.00")
+            self.lbl_tot_epf12.setText("EPF 12%: Rs. 0.00")
+            self.lbl_tot_etf3.setText("ETF 3%: Rs. 0.00")
+            self.lbl_tot_cost.setText(f"Total Employer Cost: {format_currency(tot_draft_basic)}")
+            return
+
         self.table_calc.setRowCount(len(entries))
 
         tot_basic = Decimal("0.00")
@@ -775,8 +811,8 @@ class SalaryPayrollView(QWidget):
             return
 
         try:
-            entries = PayrollService.process_payroll(self.current_period_id)
-            QMessageBox.information(self, "Calculation Complete", f"Successfully calculated salary for {len(entries)} employees!")
+            PayrollService.calculate_payroll_run(self.current_period_id)
+            QMessageBox.information(self, "Calculation Complete", "Successfully calculated salary for all active employees!")
             self.load_period_data()
         except Exception as e:
             QMessageBox.critical(self, "Calculation Error", f"Failed to calculate payroll:\n{str(e)}")

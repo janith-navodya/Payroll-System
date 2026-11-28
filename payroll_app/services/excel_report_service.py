@@ -400,8 +400,20 @@ class ExcelReportService:
             ws.column_dimensions[col_letter].width = max(max_len + 3, 11)
 
     @classmethod
-    def export_monthly_salary_sheet(cls, period_id: int, target_path: Optional[str] = None) -> Path:
+    def export_monthly_salary_sheet(cls, period_id: Optional[int] = None, target_path: Optional[str] = None) -> Path:
         """Export single-sheet or clean final monthly salary sheet to given target path."""
+        if not period_id:
+            p_rows = DatabaseManager.execute_query("SELECT id FROM payroll_periods ORDER BY id DESC LIMIT 1")
+            if not p_rows:
+                raise ValueError("No payroll periods available to export.")
+            period_id = p_rows[0]["id"]
+        else:
+            p_check = DatabaseManager.execute_query("SELECT id FROM payroll_periods WHERE id = ?", (period_id,))
+            if not p_check:
+                p_rows = DatabaseManager.execute_query("SELECT id FROM payroll_periods ORDER BY id DESC LIMIT 1")
+                if p_rows:
+                    period_id = p_rows[0]["id"]
+
         # Find run_id for period_id, or create if needed
         runs = DatabaseManager.execute_query("SELECT id FROM payroll_runs WHERE period_id = ? ORDER BY id DESC LIMIT 1", (period_id,))
         if runs:

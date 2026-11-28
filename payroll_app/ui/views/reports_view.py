@@ -6,16 +6,15 @@ and one-click Excel and PDF export.
 
 import os
 from decimal import Decimal
-from pathlib import Path
 from datetime import date
 from typing import Optional
 
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QComboBox,
     QTableWidget, QTableWidgetItem, QHeaderView, QMessageBox, QFrame,
-    QFileDialog, QRadioButton, QButtonGroup, QScrollArea
+    QFileDialog, QListWidget, QListWidgetItem
 )
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QSize
 from ...core.config import REPORTS_DIR, PAYSLIPS_DIR, format_currency
 from ...database.connection import DatabaseManager
 from ...services.excel_report_service import ExcelReportService
@@ -27,13 +26,13 @@ class ReportsView(QWidget):
     Unified 7-in-1 Reports Section.
     """
     REPORT_OPTIONS = [
-        ("1. Final Monthly Salary Excel", "Complete institution salary sheet with Basic, OT, Allowances, Deductions, EPF, ETF & Net Salary"),
-        ("2. Attendance Report", "Monthly attendance breakdown: Days Present, Absent, Late minutes, and Overtime hours"),
-        ("3. Individual Employee Salary History", "Historical salary breakdown and net pay record for a specific employee"),
+        ("1. Final Monthly Salary Excel", "Complete salary sheet with Basic, OT, Allowances, Deductions, EPF, ETF & Net Salary"),
+        ("2. Attendance Report", "Monthly breakdown: Days Present, Absent, Late minutes, and Overtime hours"),
+        ("3. Individual Salary History", "Historical salary breakdown and net pay record for a specific employee"),
         ("4. Overtime Report", "Detailed overtime hours, rates, and amounts for the selected period"),
         ("5. Late Deduction Report", "Late minutes, deduction rates, and amounts for the selected period"),
         ("6. EPF / ETF Summary", "Statutory contributions return (EPF 8%, EPF 12%, ETF 3%) with member numbers"),
-        ("7. Individual Payslip PDF", "Professional printable Sri Lankan payslip with bilingual headers & signature blocks")
+        ("7. Individual Payslip PDF", "Professional printable Sri Lankan payslip with bilingual headers & signatures")
     ]
 
     def __init__(self, parent=None):
@@ -44,10 +43,10 @@ class ReportsView(QWidget):
 
     def init_ui(self):
         main_layout = QVBoxLayout(self)
-        main_layout.setContentsMargins(24, 24, 24, 24)
-        main_layout.setSpacing(16)
+        main_layout.setContentsMargins(24, 20, 24, 20)
+        main_layout.setSpacing(14)
 
-        # Title
+        # Header Title
         lbl_head = QLabel("REPORTS & STATUTORY EXPORTS")
         lbl_head.setObjectName("MainPageTitle")
         main_layout.addWidget(lbl_head)
@@ -58,19 +57,21 @@ class ReportsView(QWidget):
         top_frame = QFrame()
         top_frame.setObjectName("CardWidget")
         h_top = QHBoxLayout(top_frame)
-        h_top.setContentsMargins(16, 12, 16, 12)
+        h_top.setContentsMargins(16, 10, 16, 10)
         h_top.setSpacing(14)
 
         lbl_p = QLabel("Payroll Period:")
         lbl_p.setStyleSheet("font-weight: 600; color: #1E293B;")
         self.cmb_periods = QComboBox()
-        self.cmb_periods.setMinimumWidth(260)
+        self.cmb_periods.setMinimumWidth(320)
+        self.cmb_periods.setMinimumHeight(32)
         self.cmb_periods.currentIndexChanged.connect(self.on_filter_changed)
 
-        lbl_e = QLabel("Employee (for Individual reports):")
+        lbl_e = QLabel("Employee:")
         lbl_e.setStyleSheet("font-weight: 600; color: #1E293B;")
         self.cmb_employees = QComboBox()
-        self.cmb_employees.setMinimumWidth(220)
+        self.cmb_employees.setMinimumWidth(260)
+        self.cmb_employees.setMinimumHeight(32)
         self.cmb_employees.currentIndexChanged.connect(self.on_filter_changed)
 
         h_top.addWidget(lbl_p)
@@ -79,8 +80,9 @@ class ReportsView(QWidget):
         h_top.addWidget(self.cmb_employees)
         h_top.addStretch()
 
-        btn_folder = QPushButton("📁 Open Folder")
+        btn_folder = QPushButton("Open Reports Folder")
         btn_folder.setObjectName("SecondaryBtn")
+        btn_folder.setMinimumHeight(32)
         btn_folder.clicked.connect(self.open_reports_folder)
         h_top.addWidget(btn_folder)
 
@@ -92,49 +94,58 @@ class ReportsView(QWidget):
         h_middle = QHBoxLayout()
         h_middle.setSpacing(16)
 
-        # Left: 7 Report Selection Cards
+        # Left: Clean Report Selection List
         opt_frame = QFrame()
         opt_frame.setObjectName("CardWidget")
-        opt_frame.setFixedWidth(340)
+        opt_frame.setFixedWidth(360)
         v_opt = QVBoxLayout(opt_frame)
-        v_opt.setContentsMargins(14, 14, 14, 14)
+        v_opt.setContentsMargins(12, 12, 12, 12)
         v_opt.setSpacing(8)
 
         lbl_opt_title = QLabel("SELECT REPORT")
         lbl_opt_title.setObjectName("SubSectionTitle")
         v_opt.addWidget(lbl_opt_title)
 
-        self.btn_group = QButtonGroup(self)
-        for idx, (title, desc) in enumerate(self.REPORT_OPTIONS):
-            r_card = QFrame()
-            r_card.setStyleSheet("QFrame { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 6px; }")
-            v_rc = QVBoxLayout(r_card)
-            v_rc.setContentsMargins(8, 6, 8, 6)
-            v_rc.setSpacing(2)
+        self.list_reports = QListWidget()
+        self.list_reports.setStyleSheet("""
+            QListWidget {
+                border: 1px solid #CBD5E1;
+                border-radius: 6px;
+                background-color: #F8FAFC;
+                outline: none;
+            }
+            QListWidget::item {
+                padding: 10px 12px;
+                border-bottom: 1px solid #E2E8F0;
+                color: #1E293B;
+                font-weight: 600;
+                font-size: 13px;
+            }
+            QListWidget::item:hover {
+                background-color: #EFF6FF;
+                color: #2563EB;
+            }
+            QListWidget::item:selected {
+                background-color: #2563EB;
+                color: #FFFFFF;
+                font-weight: 700;
+            }
+        """)
 
-            rb = QRadioButton(title)
-            rb.setStyleSheet("font-weight: 600; font-size: 13px; color: #1E293B;")
-            if idx == 0:
-                rb.setChecked(True)
-            self.btn_group.addButton(rb, idx)
+        for title, desc in self.REPORT_OPTIONS:
+            item = QListWidgetItem(f"{title}\n  {desc}")
+            item.setSizeHint(QSize(330, 52))
+            self.list_reports.addItem(item)
 
-            lbl_d = QLabel(desc)
-            lbl_d.setStyleSheet("font-size: 11px; color: #64748B; margin-left: 20px;")
-            lbl_d.setWordWrap(True)
-
-            v_rc.addWidget(rb)
-            v_rc.addWidget(lbl_d)
-            v_opt.addWidget(r_card)
-
-        self.btn_group.idClicked.connect(self.on_report_selected)
-        v_opt.addStretch()
+        self.list_reports.currentRowChanged.connect(self.on_report_selected)
+        v_opt.addWidget(self.list_reports, 1)
         h_middle.addWidget(opt_frame)
 
         # Right: Live Preview Table
         right_frame = QFrame()
         right_frame.setObjectName("CardWidget")
         v_right = QVBoxLayout(right_frame)
-        v_right.setContentsMargins(14, 14, 14, 14)
+        v_right.setContentsMargins(14, 12, 14, 12)
         v_right.setSpacing(10)
 
         self.lbl_preview_title = QLabel("Report Preview")
@@ -156,19 +167,19 @@ class ReportsView(QWidget):
         bot_frame = QFrame()
         bot_frame.setObjectName("CardWidget")
         h_bot = QHBoxLayout(bot_frame)
-        h_bot.setContentsMargins(16, 12, 16, 12)
+        h_bot.setContentsMargins(16, 10, 16, 10)
         h_bot.setSpacing(14)
 
-        self.btn_export_excel = QPushButton("📊 EXPORT EXCEL")
+        self.btn_export_excel = QPushButton("Export to Excel")
         self.btn_export_excel.setObjectName("PrimaryBtn")
-        self.btn_export_excel.setFixedHeight(40)
-        self.btn_export_excel.setFixedWidth(180)
+        self.btn_export_excel.setFixedHeight(38)
+        self.btn_export_excel.setFixedWidth(160)
         self.btn_export_excel.clicked.connect(self.export_excel)
 
-        self.btn_export_pdf = QPushButton("📄 EXPORT PDF / PRINT")
+        self.btn_export_pdf = QPushButton("Export PDF / Print")
         self.btn_export_pdf.setObjectName("SuccessBtn")
-        self.btn_export_pdf.setFixedHeight(40)
-        self.btn_export_pdf.setFixedWidth(190)
+        self.btn_export_pdf.setFixedHeight(38)
+        self.btn_export_pdf.setFixedWidth(170)
         self.btn_export_pdf.clicked.connect(self.export_pdf)
 
         h_bot.addWidget(self.btn_export_excel)
@@ -196,11 +207,15 @@ class ReportsView(QWidget):
         self.cmb_employees.blockSignals(False)
 
         if self.cmb_periods.count() > 0:
-            self.load_report_preview()
+            self.cmb_periods.setCurrentIndex(0)
 
-    def on_report_selected(self, report_idx: int):
-        self.selected_report_idx = report_idx
+        self.list_reports.setCurrentRow(0)
         self.load_report_preview()
+
+    def on_report_selected(self, row: int):
+        if 0 <= row < len(self.REPORT_OPTIONS):
+            self.selected_report_idx = row
+            self.load_report_preview()
 
     def on_filter_changed(self):
         self.load_report_preview()
@@ -208,7 +223,11 @@ class ReportsView(QWidget):
     def load_report_preview(self):
         period_id = self.cmb_periods.currentData()
         if not period_id:
-            return
+            # If no period selected yet, take first period if exists
+            if self.cmb_periods.count() > 0:
+                period_id = self.cmb_periods.itemData(0)
+            else:
+                return
 
         report_idx = self.selected_report_idx
         self.lbl_preview_title.setText(f"Preview: {self.REPORT_OPTIONS[report_idx][0]}")
@@ -257,10 +276,16 @@ class ReportsView(QWidget):
             self.table_preview.setItem(r_idx, 6, QTableWidgetItem(format_currency(Decimal(str(r["epf_employee_amount"])))))
             self.table_preview.setItem(r_idx, 7, QTableWidgetItem(format_currency(Decimal(str(r["epf_employer_amount"])))))
             self.table_preview.setItem(r_idx, 8, QTableWidgetItem(format_currency(Decimal(str(r["etf_employer_amount"])))))
-            self.table_preview.setItem(r_idx, 9, QTableWidgetItem(format_currency(Decimal(str(r["net_salary"])))))
+            
+            it_net = QTableWidgetItem(format_currency(Decimal(str(r["net_salary"]))))
+            it_net.setForeground(Qt.darkGreen)
+            self.table_preview.setItem(r_idx, 9, it_net)
 
     def _preview_attendance(self, period_id: int):
-        p = DatabaseManager.execute_query("SELECT start_date, end_date FROM payroll_periods WHERE id = ?", (period_id,))[0]
+        p_rows = DatabaseManager.execute_query("SELECT start_date, end_date FROM payroll_periods WHERE id = ?", (period_id,))
+        if not p_rows:
+            return
+        p = p_rows[0]
         rows = DatabaseManager.execute_query(
             """SELECT e.employee_number, e.full_name,
                       SUM(CASE WHEN a.attendance_status IN ('Present', 'Late') THEN 1 ELSE 0 END) as days_present,
@@ -428,7 +453,10 @@ class ReportsView(QWidget):
             self.table_preview.setItem(r_idx, 4, QTableWidgetItem(format_currency(Decimal(str(r["ot_amount"])))))
             self.table_preview.setItem(r_idx, 5, QTableWidgetItem(format_currency(Decimal(str(r.get("total_allowances") or 0)))))
             self.table_preview.setItem(r_idx, 6, QTableWidgetItem(format_currency(Decimal(str(r["total_employee_deductions"])))))
-            self.table_preview.setItem(r_idx, 7, QTableWidgetItem(format_currency(Decimal(str(r["net_salary"])))))
+            
+            it_net = QTableWidgetItem(format_currency(Decimal(str(r["net_salary"]))))
+            it_net.setForeground(Qt.darkGreen)
+            self.table_preview.setItem(r_idx, 7, it_net)
 
     def export_excel(self):
         period_id = self.cmb_periods.currentData()
@@ -455,10 +483,8 @@ class ReportsView(QWidget):
             return
 
         emp_id = self.cmb_employees.currentData()
-        # Find run_id
         runs = DatabaseManager.execute_query("SELECT id FROM payroll_runs WHERE period_id = ? ORDER BY id DESC LIMIT 1", (period_id,))
         if not runs:
-            # Run calculation first
             from ...services.payroll_service import PayrollService
             PayrollService.process_payroll(period_id)
             runs = DatabaseManager.execute_query("SELECT id FROM payroll_runs WHERE period_id = ? ORDER BY id DESC LIMIT 1", (period_id,))
@@ -467,11 +493,9 @@ class ReportsView(QWidget):
 
         try:
             if self.selected_report_idx == 6 and emp_id and emp_id > 0:
-                # Individual PDF payslip
                 pdf_path = PdfReportService.generate_employee_payslip(run_id, emp_id)
                 QMessageBox.information(self, "Payslip Generated", f"Individual payslip PDF generated successfully:\n{pdf_path}")
             else:
-                # Bulk PDF payslips
                 pdf_paths = PdfReportService.generate_bulk_payslips(run_id)
                 QMessageBox.information(self, "Payslips Generated", f"Generated {len(pdf_paths)} PDF payslips in folder:\n{PAYSLIPS_DIR}")
         except Exception as e:

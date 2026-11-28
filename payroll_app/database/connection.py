@@ -80,3 +80,9 @@ class DatabaseManager:
         with cls.transaction() as cur:
             cur.execute(sql, params)
             return cur.rowcount
+
+    @classmethod
+    def execute_update(cls, sql: str, params: tuple = ()) -> int:
+        """Alias for execute_non_query."""
+        return cls.execute_non_query(sql, params)
+

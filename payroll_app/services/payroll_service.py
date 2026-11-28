@@ -319,18 +319,30 @@ class PayrollService:
         )
         AuditService.log("APPROVE_PAYROLL", "payroll_runs", run_id, "Calculated", "Approved", notes)
 
-    @staticmethod
-    def finalize_payroll(run_id: int, user_name: str):
+    @classmethod
+    def process_payroll(cls, period_id: int, user_name: str = "System") -> int:
+        """Alias for calculate_payroll_run."""
+        return cls.calculate_payroll_run(period_id, user_name)
+
+    @classmethod
+    def finalize_payroll(cls, run_id_or_period_id: int, user_name: str = "System"):
         """
-        Finalize and lock payroll.
+        Finalize and lock payroll. Supports either run_id or period_id.
         - Freezes period from accidental recalculation
         - Settles loan instalments in employee loan balances
         - Generates bank payment queue
         """
-        run_rows = DatabaseManager.execute_query("SELECT * FROM payroll_runs WHERE id = ?", (run_id,))
-        if not run_rows:
-            return
-        run = run_rows[0]
+        # Determine whether input is period_id or run_id
+        runs = DatabaseManager.execute_query("SELECT * FROM payroll_runs WHERE period_id = ? ORDER BY id DESC LIMIT 1", (run_id_or_period_id,))
+        if runs:
+            run = runs[0]
+            run_id = run["id"]
+        else:
+            run_rows = DatabaseManager.execute_query("SELECT * FROM payroll_runs WHERE id = ?", (run_id_or_period_id,))
+            if not run_rows:
+                return
+            run = run_rows[0]
+            run_id = run["id"]
         period_id = run["period_id"]
 
         # 1. Lock period and run
