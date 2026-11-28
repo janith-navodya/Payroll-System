@@ -4,29 +4,29 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              mc:Ignorable="d" 
-             d:DesignHeight="700" d:DesignWidth="1050">
+             d:DesignHeight="700" d:DesignWidth="1100">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- Filters & Report Chooser -->
-        <Border Grid.Row="0" Style="{StaticResource CardStyle}" Padding="16" Margin="0,0,0,16">
+        <!-- Filters & Report Chooser Toolbar -->
+        <Border Grid.Row="0" Style="{StaticResource CardStyle}" Padding="18,16" Margin="0,0,0,16">
             <StackPanel>
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="220"/>
+                        <ColumnDefinition Width="260"/>
                         <ColumnDefinition Width="16"/>
-                        <ColumnDefinition Width="200"/>
+                        <ColumnDefinition Width="300"/>
                         <ColumnDefinition Width="16"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
                     <!-- Report Type Selector -->
                     <StackPanel Grid.Column="0">
-                        <TextBlock Text="Select Report Type" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
-                        <ComboBox x:Name="CmbReportType" SelectionChanged="CmbReportType_SelectionChanged" Height="36">
+                        <TextBlock Text="Select Report Type" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource TextMainBrush}" Margin="0,0,0,6"/>
+                        <ComboBox x:Name="CmbReportType" SelectionChanged="CmbReportType_SelectionChanged" Height="38">
                             <ComboBoxItem Content="Payroll Summary" IsSelected="True"/>
                             <ComboBoxItem Content="EPF/ETF Remittance Summary"/>
                             <ComboBoxItem Content="Attendance Summary"/>
@@ -40,20 +40,35 @@
 
                     <!-- Period or Employee Chooser -->
                     <StackPanel x:Name="PnlPeriodChooser" Grid.Column="2">
-                        <TextBlock Text="Payroll Period" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
-                        <ComboBox x:Name="CmbReportPeriod" Height="36"/>
+                        <TextBlock Text="Payroll Period" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource TextMainBrush}" Margin="0,0,0,6"/>
+                        <ComboBox x:Name="CmbReportPeriod" Height="38"/>
                     </StackPanel>
 
                     <StackPanel x:Name="PnlEmployeeChooser" Grid.Column="2" Visibility="Collapsed">
-                        <TextBlock Text="Select Employee" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
-                        <ComboBox x:Name="CmbReportEmployee" Height="36"/>
+                        <TextBlock Text="Select Employee" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource TextMainBrush}" Margin="0,0,0,6"/>
+                        <ComboBox x:Name="CmbReportEmployee" Height="38"/>
                     </StackPanel>
 
                     <!-- Actions -->
                     <StackPanel Grid.Column="4" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom">
-                        <Button Click="BtnViewReport_Click" Content="View Report" Style="{StaticResource PrimaryBtn}" Margin="0,0,8,0"/>
-                        <Button x:Name="BtnExportPdf" Click="BtnExportPdf_Click" Content="📄 Export PDF Payslip" Style="{StaticResource OutlineBtn}" Margin="0,0,8,0" Visibility="Collapsed"/>
-                        <Button Click="BtnExportExcel_Click" Content="📑 Export Excel" Style="{StaticResource SuccessBtn}"/>
+                        <Button Click="BtnViewReport_Click" Style="{StaticResource PrimaryBtn}" Margin="0,0,10,0">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="🔍" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="View Report" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="BtnExportPdf" Click="BtnExportPdf_Click" Style="{StaticResource OutlineBtn}" Margin="0,0,10,0" Visibility="Collapsed">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="📄" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="Export PDF Payslip" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Click="BtnExportExcel_Click" Style="{StaticResource SuccessBtn}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="📊" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="Export Excel" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
                     </StackPanel>
                 </Grid>
             </StackPanel>
@@ -68,14 +83,15 @@
                 </Grid.RowDefinitions>
 
                 <!-- Report Title Banner -->
-                <Border Grid.Row="0" Background="{DynamicResource CardSubtleBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="16,12">
+                <Border Grid.Row="0" Background="{DynamicResource CardSubtleBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="18,14">
                     <DockPanel LastChildFill="True">
-                        <TextBlock x:Name="TxtReportTitle" Text="Report Results" FontSize="15" FontWeight="Bold" Foreground="{StaticResource TextMainBrush}"/>
+                        <TextBlock x:Name="TxtReportTitle" Text="Report Results" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource TextMainBrush}"/>
                     </DockPanel>
                 </Border>
 
-                <!-- Generic Report DataGrid -->
+                <!-- Generic Report DataGrid with AutoGenerated Column Styling -->
                 <DataGrid x:Name="GridReport" Grid.Row="1" BorderThickness="0" CanUserAddRows="False" AutoGenerateColumns="True" SelectionMode="Single"
+                          AutoGeneratingColumn="GridReport_AutoGeneratingColumn"
                           ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
             </Grid>
         </Border>

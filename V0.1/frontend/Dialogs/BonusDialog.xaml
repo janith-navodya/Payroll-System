@@ -5,7 +5,7 @@
         Width="500" Height="430"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
-        Background="{StaticResource BackgroundBrush}">
+        Background="{DynamicResource BackgroundBrush}">
     <Grid Margin="24">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -15,19 +15,19 @@
 
         <Border Grid.Row="0" Margin="0,0,0,16">
             <StackPanel>
-                <TextBlock Text="Add Bonus or Allowance" FontSize="18" FontWeight="Bold" Foreground="{StaticResource TextMainBrush}"/>
-                <TextBlock Text="Award attendance bonus, festival bonus, or special allowance" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                <TextBlock Text="Add Bonus or Allowance" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextMainBrush}"/>
+                <TextBlock Text="Award attendance bonus, festival bonus, or special allowance" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
             </StackPanel>
         </Border>
 
         <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="0,0,0,16">
             <StackPanel>
                 <!-- Employee Selection -->
-                <TextBlock Text="Select Employee *" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                <TextBlock Text="Select Employee *" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource TextMainBrush}" Margin="0,0,0,4"/>
                 <ComboBox x:Name="CmbEmployees" Height="36" Margin="0,0,0,12"/>
 
                 <!-- Category Selection -->
-                <TextBlock Text="Bonus / Allowance Category *" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                <TextBlock Text="Bonus / Allowance Category *" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource TextMainBrush}" Margin="0,0,0,4"/>
                 <ComboBox x:Name="CmbCategory" Height="36" Margin="0,0,0,12">
                     <ComboBoxItem Content="Attendance Bonus" IsSelected="True"/>
                     <ComboBoxItem Content="Other Bonus"/>
@@ -38,11 +38,11 @@
                 </ComboBox>
 
                 <!-- Amount -->
-                <TextBlock Text="Amount (LKR) *" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                <TextBlock Text="Amount (LKR) *" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource TextMainBrush}" Margin="0,0,0,4"/>
                 <TextBox x:Name="TxtAmount" Margin="0,0,0,12"/>
 
                 <!-- Description -->
-                <TextBlock Text="Description" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                <TextBlock Text="Description" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource TextMainBrush}" Margin="0,0,0,4"/>
                 <TextBox x:Name="TxtDescription"/>
             </StackPanel>
         </Border>

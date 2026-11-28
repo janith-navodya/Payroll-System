@@ -5,6 +5,21 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              mc:Ignorable="d" 
              d:DesignHeight="700" d:DesignWidth="1050">
+    <UserControl.Resources>
+        <Style x:Key="CenterCell" TargetType="TextBlock">
+            <Setter Property="TextAlignment" Value="Center"/>
+            <Setter Property="Padding" Value="6,0,6,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextMainBrush}"/>
+        </Style>
+        <Style x:Key="LeftCell" TargetType="TextBlock">
+            <Setter Property="TextAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="14,0,10,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextMainBrush}"/>
+        </Style>
+    </UserControl.Resources>
+
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -12,7 +27,7 @@
         </Grid.RowDefinitions>
 
         <!-- Top Controls & Calendar Selection -->
-        <Border Grid.Row="0" Style="{StaticResource CardStyle}" Padding="16" Margin="0,0,0,16">
+        <Border Grid.Row="0" Style="{StaticResource CardStyle}" Padding="18,16" Margin="0,0,0,16">
             <DockPanel LastChildFill="True">
                 <!-- Save Daily Attendance Button -->
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -27,13 +42,13 @@
 
                 <!-- Date Picker & Schedule Info -->
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="Attendance Date:" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource TextMainBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <DatePicker x:Name="DpAttendanceDate" SelectedDateChanged="DpAttendanceDate_SelectedDateChanged" Width="140" Height="36"/>
+                    <TextBlock Text="Attendance Date:" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource TextMainBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <DatePicker x:Name="DpAttendanceDate" SelectedDateChanged="DpAttendanceDate_SelectedDateChanged" Width="160" Height="38"/>
 
-                    <Border Background="{DynamicResource CardSubtleBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="12,6" Margin="20,0,0,0" VerticalAlignment="Center">
+                    <Border Background="{DynamicResource CardSubtleBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="14,8" Margin="20,0,0,0" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="Standard Shift: " Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
-                            <TextBlock Text="08:00 AM – 05:00 PM (Late after 08:00, OT after 17:00)" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}"/>
+                            <TextBlock Text="Standard Shift: " Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12"/>
+                            <TextBlock Text="08:00 AM – 05:00 PM (Late after 08:00, OT after 17:00)" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource TextMainBrush}"/>
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -50,70 +65,67 @@
 
                 <DataGrid x:Name="GridDailyAttendance" Grid.Row="0" BorderThickness="0" CanUserAddRows="False" AutoGenerateColumns="False" SelectionMode="Single">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Emp ID" Binding="{Binding employee_number}" IsReadOnly="True" Width="100"/>
-                        <DataGridTextColumn Header="Employee Name" Binding="{Binding employee_name}" IsReadOnly="True" Width="200"/>
-                        <DataGridTextColumn Header="Date" Binding="{Binding attendance_date}" IsReadOnly="True" Width="100"/>
+                        <DataGridTextColumn Header="Emp ID" Binding="{Binding [employee_number]}" ElementStyle="{StaticResource CenterCell}" IsReadOnly="True" Width="100"/>
+                        <DataGridTextColumn Header="Employee Name" Binding="{Binding [employee_name]}" ElementStyle="{StaticResource LeftCell}" IsReadOnly="True" Width="240"/>
+                        <DataGridTextColumn Header="Date" Binding="{Binding [attendance_date]}" ElementStyle="{StaticResource CenterCell}" IsReadOnly="True" Width="110"/>
 
                         <!-- Manual IN Time Entry -->
-                        <DataGridTemplateColumn Header="In Time (HH:MM)" Width="130">
+                        <DataGridTemplateColumn Header="In Time (HH:MM)" Width="140">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBox Text="{Binding in_time, UpdateSourceTrigger=LostFocus}" LostFocus="TxtTime_LostFocus" Height="28" Padding="6,2" VerticalAlignment="Center"/>
+                                    <TextBox Text="{Binding [in_time], UpdateSourceTrigger=LostFocus}" LostFocus="TxtTime_LostFocus" Height="30" TextAlignment="Center" VerticalContentAlignment="Center" VerticalAlignment="Center"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
 
                         <!-- Manual OUT Time Entry -->
-                        <DataGridTemplateColumn Header="Out Time (HH:MM)" Width="130">
+                        <DataGridTemplateColumn Header="Out Time (HH:MM)" Width="140">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBox Text="{Binding out_time, UpdateSourceTrigger=LostFocus}" LostFocus="TxtTime_LostFocus" Height="28" Padding="6,2" VerticalAlignment="Center"/>
+                                    <TextBox Text="{Binding [out_time], UpdateSourceTrigger=LostFocus}" LostFocus="TxtTime_LostFocus" Height="30" TextAlignment="Center" VerticalContentAlignment="Center" VerticalAlignment="Center"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
 
                         <!-- Auto-calculated Working Hours -->
-                        <DataGridTextColumn Header="Working Hours" Binding="{Binding working_hours, StringFormat={}{0:N2}}" IsReadOnly="True" Width="110"/>
+                        <DataGridTextColumn Header="Working Hours" Binding="{Binding [working_hours], StringFormat={}{0:N2}}" ElementStyle="{StaticResource CenterCell}" IsReadOnly="True" Width="115"/>
 
                         <!-- Auto-calculated Late Minutes -->
-                        <DataGridTemplateColumn Header="Late Minutes" Width="110">
+                        <DataGridTemplateColumn Header="Late Minutes" Width="115">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding late_minutes}" FontWeight="{Binding late_font_weight}" Foreground="{Binding late_color}" VerticalAlignment="Center" Margin="6,0"/>
+                                    <TextBlock Text="{Binding [late_minutes]}" FontWeight="{Binding [late_font_weight]}" Foreground="{Binding [late_color]}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
 
                         <!-- Auto-calculated OT Hours -->
-                        <DataGridTemplateColumn Header="OT Hours" Width="100">
+                        <DataGridTemplateColumn Header="OT Hours" Width="110">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding ot_hours, StringFormat={}{0:N2}}" FontWeight="{Binding ot_font_weight}" Foreground="{Binding ot_color}" VerticalAlignment="Center" Margin="6,0"/>
+                                    <TextBlock Text="{Binding [ot_hours], StringFormat={}{0:N2}}" FontWeight="{Binding [ot_font_weight]}" Foreground="{Binding [ot_color]}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
 
                         <!-- Status -->
-                        <DataGridTextColumn Header="Status" Binding="{Binding attendance_status}" Width="100"/>
+                        <DataGridTextColumn Header="Status" Binding="{Binding [attendance_status]}" ElementStyle="{StaticResource CenterCell}" Width="105"/>
 
                         <!-- Remarks -->
                         <DataGridTemplateColumn Header="Remarks" Width="*">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBox Text="{Binding remarks, UpdateSourceTrigger=PropertyChanged}" Height="28" Padding="6,2" VerticalAlignment="Center"/>
+                                    <TextBox Text="{Binding [remarks], UpdateSourceTrigger=LostFocus}" Height="30" VerticalContentAlignment="Center"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
 
-                <!-- Footer Summary Bar -->
-                <Border Grid.Row="1" Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="16,10">
+                <!-- Footer Summary -->
+                <Border Grid.Row="1" Background="{DynamicResource CardSubtleBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="18,12">
                     <DockPanel LastChildFill="True">
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                            <TextBlock Text="💡 Tip: Enter times as 08:00, 17:30 or 8:00 AM. Changes save when clicking 'Save Attendance Records'." Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
-                        </StackPanel>
-                        <TextBlock x:Name="TxtAttendanceCount" Text="Total Employees in Sheet: 0" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextMainBrush}"/>
+                        <TextBlock x:Name="TxtAttendanceCount" Text="Total Employees in Sheet: 0" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}"/>
                     </DockPanel>
                 </Border>
             </Grid>

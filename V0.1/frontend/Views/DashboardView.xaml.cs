@@ -11,6 +11,10 @@ namespace PayrollManagement.Views
     {
         private MainWindow mainWindow;
 
+        public DashboardView() : this(null)
+        {
+        }
+
         public DashboardView(MainWindow main)
         {
             InitializeComponent();

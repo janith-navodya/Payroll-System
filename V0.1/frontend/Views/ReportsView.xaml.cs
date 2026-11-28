@@ -15,6 +15,85 @@ namespace PayrollManagement.Views
         private int currentPeriodId = 0;
         private bool isLoaded = false;
 
+        private static readonly Dictionary<string, string> ColumnHeaderMap = new Dictionary<string, string>
+        {
+            { "employee_number", "Emp ID" },
+            { "employee_name", "Employee Name" },
+            { "designation", "Designation" },
+            { "basic_salary", "Basic Salary" },
+            { "daily_rate", "Daily Rate" },
+            { "hourly_rate", "Hourly Rate" },
+            { "minute_rate", "Late Rate/Min" },
+            { "working_days_divisor", "Working Days" },
+            { "shift_hours", "Shift Hours" },
+            { "present_days", "Present" },
+            { "absent_days", "Absent" },
+            { "late_minutes", "Late (mins)" },
+            { "late_deduction", "Late Ded." },
+            { "ot_hours", "OT Hours" },
+            { "ot_rate", "OT Rate/Hr" },
+            { "ot_amount", "OT Amount" },
+            { "attendance_bonus", "Att. Bonus" },
+            { "other_bonuses", "Other Bonus" },
+            { "allowances", "Allowances" },
+            { "gross_earnings", "Gross Earnings" },
+            { "advance_deduction", "Advance" },
+            { "loan_deduction", "Loan" },
+            { "other_deductions", "Other Ded." },
+            { "epf_base", "EPF Base" },
+            { "employee_epf", "Emp. EPF (8%)" },
+            { "total_deductions", "Total Deductions" },
+            { "net_salary", "Net Salary" },
+            { "employer_epf", "Empr. EPF (12%)" },
+            { "employer_etf", "Empr. ETF (3%)" },
+            { "total_epf", "Total EPF (20%)" },
+            { "total_contributions", "Total EPF/ETF (23%)" },
+            { "attendance_date", "Date" },
+            { "in_time", "In Time" },
+            { "out_time", "Out Time" },
+            { "working_hours", "Working Hours" },
+            { "total_days_recorded", "Days Recorded" },
+            { "total_late_minutes", "Total Late (mins)" },
+            { "total_ot_hours", "Total OT Hours" },
+            { "total_working_hours", "Total Work Hours" },
+            { "amount", "Amount" },
+            { "balance", "Remaining Balance" },
+            { "category_name", "Category" },
+            { "category", "Category" },
+            { "description", "Description" },
+            { "deduction_date", "Date" },
+            { "effective_date", "Date" },
+            { "bonus_date", "Date" },
+            { "period_name", "Payroll Period" }
+        };
+
+        private static readonly HashSet<string> HiddenColumns = new HashSet<string>
+        {
+            "id", "employee_id", "period_id", "created_at", "updated_at", "is_active", "is_locked",
+            "notes", "approved_by", "approved_at", "shift_start", "shift_end", "has_run", "employee_epf_rate",
+            "employer_epf_rate", "employer_etf_rate"
+        };
+
+        private static readonly HashSet<string> CurrencyColumns = new HashSet<string>
+        {
+            "basic_salary", "daily_rate", "hourly_rate", "minute_rate", "late_deduction",
+            "ot_rate", "ot_amount", "attendance_bonus", "other_bonuses", "allowances",
+            "gross_earnings", "advance_deduction", "loan_deduction", "other_deductions",
+            "epf_base", "employee_epf", "total_deductions", "net_salary", "employer_epf",
+            "employer_etf", "total_epf", "total_contributions", "amount", "balance"
+        };
+
+        private static readonly HashSet<string> HoursColumns = new HashSet<string>
+        {
+            "ot_hours", "working_hours", "shift_hours", "total_ot_hours", "total_working_hours"
+        };
+
+        private static readonly HashSet<string> IntegerColumns = new HashSet<string>
+        {
+            "working_days_divisor", "present_days", "absent_days", "late_minutes",
+            "total_days_recorded", "total_late_minutes"
+        };
+
         public ReportsView()
         {
             InitializeComponent();
@@ -157,19 +236,27 @@ namespace PayrollManagement.Views
                             var first = rows[0] as Dictionary<string, object>;
                             if (first != null)
                             {
+                                var validCols = new List<string>();
                                 foreach (var key in first.Keys)
                                 {
-                                    dt.Columns.Add(key);
+                                    if (!HiddenColumns.Contains(key))
+                                    {
+                                        validCols.Add(key);
+                                        string header = ColumnHeaderMap.ContainsKey(key) ? ColumnHeaderMap[key] : key;
+                                        dt.Columns.Add(header, typeof(string));
+                                    }
                                 }
+
                                 foreach (var item in rows)
                                 {
                                     var r = item as Dictionary<string, object>;
                                     if (r != null)
                                     {
                                         var dr = dt.NewRow();
-                                        foreach (var key in first.Keys)
+                                        foreach (var key in validCols)
                                         {
-                                            dr[key] = r.ContainsKey(key) && r[key] != null ? r[key].ToString() : "";
+                                            string header = ColumnHeaderMap.ContainsKey(key) ? ColumnHeaderMap[key] : key;
+                                            dr[header] = FormatValue(key, r.ContainsKey(key) ? r[key] : null);
                                         }
                                         dt.Rows.Add(dr);
                                     }
@@ -181,6 +268,75 @@ namespace PayrollManagement.Views
                     }
                 }
             }
+        }
+
+        private string FormatValue(string key, object val)
+        {
+            if (val == null || val == DBNull.Value) return "-";
+            string s = val.ToString().Trim();
+            if (string.IsNullOrEmpty(s)) return "-";
+
+            if (CurrencyColumns.Contains(key))
+            {
+                double d;
+                if (double.TryParse(s, out d))
+                {
+                    return string.Format("Rs. {0:N2}", d);
+                }
+            }
+            else if (HoursColumns.Contains(key))
+            {
+                double d;
+                if (double.TryParse(s, out d))
+                {
+                    return string.Format("{0:N2} hrs", d);
+                }
+            }
+            else if (IntegerColumns.Contains(key))
+            {
+                int i;
+                if (int.TryParse(s, out i))
+                {
+                    return i.ToString();
+                }
+            }
+
+            return s;
+        }
+
+        private void GridReport_AutoGeneratingColumn(object sender, DataGridAutoGeneratingColumnEventArgs e)
+        {
+            string header = e.PropertyName;
+            var textCol = e.Column as DataGridTextColumn;
+            if (textCol == null) return;
+
+            var style = new Style(typeof(TextBlock));
+
+            // Alignments
+            if (header.Contains("Rs.") || header.Contains("Salary") || header.Contains("Rate") ||
+                header.Contains("Earnings") || header.Contains("Ded") || header.Contains("Bonus") ||
+                header.Contains("EPF") || header.Contains("ETF") || header.Contains("Net") ||
+                header.Contains("Hours") || header.Contains("Days") || header.Contains("Late") ||
+                header.Contains("Amount") || header.Contains("Balance"))
+            {
+                style.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Right));
+                style.Setters.Add(new Setter(TextBlock.PaddingProperty, new Thickness(0, 0, 14, 0)));
+                textCol.MinWidth = 100;
+            }
+            else if (header.Contains("ID") || header.Contains("Date") || header.Contains("Time") || header.Contains("Status"))
+            {
+                style.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Center));
+                style.Setters.Add(new Setter(TextBlock.PaddingProperty, new Thickness(6, 0, 6, 0)));
+                textCol.MinWidth = 90;
+            }
+            else
+            {
+                style.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Left));
+                style.Setters.Add(new Setter(TextBlock.PaddingProperty, new Thickness(14, 0, 10, 0)));
+                textCol.MinWidth = 130;
+            }
+
+            textCol.ElementStyle = style;
         }
 
         private void BtnExportPdf_Click(object sender, RoutedEventArgs e)
@@ -242,7 +398,7 @@ namespace PayrollManagement.Views
                 var res = ApiClient.Post("/api/payroll/export_excel", payload);
                 if (res != null && res.ContainsKey("success") && Convert.ToBoolean(res["success"]))
                 {
-                    var open = MessageBox.Show("Excel workbook created successfully!\nWould you like to open it now?", "Export Success", MessageBoxButton.YesNo, MessageBoxImage.Information);
+                    var open = MessageBox.Show("Excel sheet exported successfully!\nWould you like to open it now?", "Export Success", MessageBoxButton.YesNo, MessageBoxImage.Information);
                     if (open == MessageBoxResult.Yes)
                     {
                         System.Diagnostics.Process.Start(sfd.FileName);
@@ -250,7 +406,7 @@ namespace PayrollManagement.Views
                 }
                 else
                 {
-                    MessageBox.Show("Failed to export Excel report.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    MessageBox.Show("Failed to export Excel payroll sheet.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             }
         }

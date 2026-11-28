@@ -4,7 +4,29 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              mc:Ignorable="d" 
-             d:DesignHeight="700" d:DesignWidth="1000">
+             d:DesignHeight="700" d:DesignWidth="1050">
+    <UserControl.Resources>
+        <Style x:Key="CenterCell" TargetType="TextBlock">
+            <Setter Property="TextAlignment" Value="Center"/>
+            <Setter Property="Padding" Value="6,0,6,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextMainBrush}"/>
+        </Style>
+        <Style x:Key="LeftCell" TargetType="TextBlock">
+            <Setter Property="TextAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="14,0,10,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextMainBrush}"/>
+        </Style>
+        <Style x:Key="RightCell" TargetType="TextBlock">
+            <Setter Property="TextAlignment" Value="Right"/>
+            <Setter Property="Padding" Value="0,0,16,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextMainBrush}"/>
+        </Style>
+    </UserControl.Resources>
+
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -12,10 +34,10 @@
         </Grid.RowDefinitions>
 
         <!-- Top Action & Search Bar -->
-        <Border Grid.Row="0" Style="{StaticResource CardStyle}" Padding="16" Margin="0,0,0,16">
+        <Border Grid.Row="0" Style="{StaticResource CardStyle}" Padding="18,16" Margin="0,0,0,16">
             <DockPanel LastChildFill="True">
                 <!-- Add Employee Button -->
-                <Button DockPanel.Dock="Right" Click="BtnAdd_Click" Style="{StaticResource PrimaryBtn}" Margin="12,0,0,0">
+                <Button DockPanel.Dock="Right" Click="BtnAdd_Click" Style="{StaticResource PrimaryBtn}" Margin="16,0,0,0">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="➕" Margin="0,0,8,0" VerticalAlignment="Center"/>
                         <TextBlock Text="Add Employee" VerticalAlignment="Center"/>
@@ -24,8 +46,8 @@
 
                 <!-- Status Filter Combobox -->
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
-                    <TextBlock Text="Status:" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,0,8,0"/>
-                    <ComboBox x:Name="CmbStatusFilter" Width="110" Height="36" SelectedIndex="1" SelectionChanged="CmbStatusFilter_SelectionChanged">
+                    <TextBlock Text="Status:" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12" Margin="0,0,8,0"/>
+                    <ComboBox x:Name="CmbStatusFilter" Width="130" Height="38" SelectedIndex="1" SelectionChanged="CmbStatusFilter_SelectionChanged">
                         <ComboBoxItem Content="All"/>
                         <ComboBoxItem Content="Active"/>
                         <ComboBoxItem Content="Inactive"/>
@@ -34,9 +56,9 @@
 
                 <!-- Search Input -->
                 <Grid>
-                    <TextBox x:Name="TxtSearch" TextChanged="TxtSearch_TextChanged" Height="36" Padding="32,6,10,6"/>
-                    <TextBlock Text="🔍" FontSize="12" Foreground="#94A3B8" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="10,0,0,0" IsHitTestVisible="False"/>
-                    <TextBlock x:Name="TxtSearchPlaceholder" Text="Search by employee number, name, or NIC..." FontSize="13" Foreground="#94A3B8" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="34,0,0,0" IsHitTestVisible="False"/>
+                    <TextBox x:Name="TxtSearch" TextChanged="TxtSearch_TextChanged" Height="38" Padding="34,6,10,6"/>
+                    <TextBlock Text="🔍" FontSize="13" Foreground="#94A3B8" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0" IsHitTestVisible="False"/>
+                    <TextBlock x:Name="TxtSearchPlaceholder" Text="Search by employee number, name, or NIC..." FontSize="13" Foreground="#94A3B8" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="36,0,0,0" IsHitTestVisible="False"/>
                 </Grid>
             </DockPanel>
         </Border>
@@ -51,23 +73,23 @@
 
                 <DataGrid x:Name="GridEmployees" Grid.Row="0" BorderThickness="0">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Emp ID" Binding="{Binding employee_number}" Width="100"/>
-                        <DataGridTextColumn Header="Full Name" Binding="{Binding full_name}" Width="200"/>
-                        <DataGridTextColumn Header="Designation" Binding="{Binding designation}" Width="140"/>
-                        <DataGridTextColumn Header="Basic Salary (LKR)" Binding="{Binding basic_salary_formatted}" Width="140"/>
-                        <DataGridTextColumn Header="NIC Number" Binding="{Binding nic_number}" Width="120"/>
-                        <DataGridTextColumn Header="Contact" Binding="{Binding contact_number}" Width="110"/>
-                        <DataGridTextColumn Header="Joining Date" Binding="{Binding date_joined}" Width="110"/>
-                        <DataGridTextColumn Header="Status" Binding="{Binding employment_status}" Width="90"/>
+                        <DataGridTextColumn Header="Emp ID" Binding="{Binding [employee_number]}" ElementStyle="{StaticResource CenterCell}" Width="105"/>
+                        <DataGridTextColumn Header="Full Name" Binding="{Binding [full_name]}" ElementStyle="{StaticResource LeftCell}" Width="240"/>
+                        <DataGridTextColumn Header="Designation" Binding="{Binding [designation]}" ElementStyle="{StaticResource LeftCell}" Width="150"/>
+                        <DataGridTextColumn Header="Basic Salary" Binding="{Binding [basic_salary_formatted]}" ElementStyle="{StaticResource RightCell}" Width="150"/>
+                        <DataGridTextColumn Header="NIC Number" Binding="{Binding [nic_number]}" ElementStyle="{StaticResource CenterCell}" Width="130"/>
+                        <DataGridTextColumn Header="Contact" Binding="{Binding [contact_number]}" ElementStyle="{StaticResource CenterCell}" Width="120"/>
+                        <DataGridTextColumn Header="Joining Date" Binding="{Binding [date_joined]}" ElementStyle="{StaticResource CenterCell}" Width="115"/>
+                        <DataGridTextColumn Header="Status" Binding="{Binding [employment_status]}" ElementStyle="{StaticResource CenterCell}" Width="95"/>
 
                         <!-- Action Column -->
-                        <DataGridTemplateColumn Header="Actions" Width="200">
+                        <DataGridTemplateColumn Header="Actions" Width="220">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Button Content="Edit" Click="BtnEdit_Click" Style="{StaticResource OutlineBtn}" Padding="8,3" FontSize="11" Margin="0,0,6,0"/>
-                                        <Button Content="History" Click="BtnHistory_Click" Style="{StaticResource OutlineBtn}" Padding="8,3" FontSize="11" Margin="0,0,6,0"/>
-                                        <Button Content="Deactivate" Click="BtnDeactivate_Click" Style="{StaticResource DangerBtn}" Padding="8,3" FontSize="11"/>
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                        <Button Content="Edit" Click="BtnEdit_Click" Style="{StaticResource OutlineBtn}" Padding="10,3" FontSize="11" Margin="0,0,6,0"/>
+                                        <Button Content="History" Click="BtnHistory_Click" Style="{StaticResource OutlineBtn}" Padding="10,3" FontSize="11" Margin="0,0,6,0"/>
+                                        <Button Content="Deactivate" Click="BtnDeactivate_Click" Style="{StaticResource DangerBtn}" Padding="10,3" FontSize="11"/>
                                     </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
@@ -76,7 +98,7 @@
                 </DataGrid>
 
                 <!-- Footer Summary -->
-                <Border Grid.Row="1" Background="{DynamicResource CardSubtleBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="16,10">
+                <Border Grid.Row="1" Background="{DynamicResource CardSubtleBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="18,12">
                     <DockPanel LastChildFill="True">
                         <TextBlock x:Name="TxtRecordCount" Text="Total Employees: 0" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}"/>
                     </DockPanel>

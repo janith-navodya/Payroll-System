@@ -5,7 +5,7 @@
         Width="640" Height="580"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
-        Background="{StaticResource BackgroundBrush}">
+        Background="{DynamicResource BackgroundBrush}">
     <Grid Margin="24">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -16,8 +16,8 @@
         <!-- Dialog Header -->
         <Border Grid.Row="0" Margin="0,0,0,16">
             <StackPanel>
-                <TextBlock x:Name="TxtTitle" Text="Register New Employee" FontSize="18" FontWeight="Bold" Foreground="{StaticResource TextMainBrush}"/>
-                <TextBlock Text="Enter employment details and monthly basic salary" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                <TextBlock x:Name="TxtTitle" Text="Register New Employee" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextMainBrush}"/>
+                <TextBlock Text="Enter employment details and monthly basic salary" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" Margin="0,2,0,0"/>
             </StackPanel>
         </Border>
 
@@ -41,49 +41,49 @@
 
                     <!-- Employee ID -->
                     <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,12">
-                        <TextBlock Text="Employee Number / ID *" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                        <TextBlock Text="Employee Number / ID *" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource TextMainBrush}" Margin="0,0,0,4"/>
                         <TextBox x:Name="TxtEmployeeNumber"/>
                     </StackPanel>
 
                     <!-- Full Name -->
                     <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,12">
-                        <TextBlock Text="Full Name *" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                        <TextBlock Text="Full Name *" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource TextMainBrush}" Margin="0,0,0,4"/>
                         <TextBox x:Name="TxtFullName"/>
                     </StackPanel>
 
                     <!-- Designation -->
                     <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,12">
-                        <TextBlock Text="Designation" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                        <TextBlock Text="Designation" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource TextMainBrush}" Margin="0,0,0,4"/>
                         <TextBox x:Name="TxtDesignation"/>
                     </StackPanel>
 
                     <!-- Basic Monthly Salary -->
                     <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,12">
-                        <TextBlock Text="Basic Monthly Salary (LKR) *" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                        <TextBlock Text="Basic Monthly Salary (LKR) *" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource TextMainBrush}" Margin="0,0,0,4"/>
                         <TextBox x:Name="TxtBasicSalary"/>
                     </StackPanel>
 
                     <!-- NIC Number -->
                     <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,0,12">
-                        <TextBlock Text="NIC Number" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                        <TextBlock Text="NIC Number" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource TextMainBrush}" Margin="0,0,0,4"/>
                         <TextBox x:Name="TxtNicNumber"/>
                     </StackPanel>
 
                     <!-- Contact Number -->
                     <StackPanel Grid.Row="2" Grid.Column="2" Margin="0,0,0,12">
-                        <TextBlock Text="Contact Number" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                        <TextBlock Text="Contact Number" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource TextMainBrush}" Margin="0,0,0,4"/>
                         <TextBox x:Name="TxtContactNumber"/>
                     </StackPanel>
 
                     <!-- Date Joined -->
                     <StackPanel Grid.Row="3" Grid.Column="0" Margin="0,0,0,12">
-                        <TextBlock Text="Date Joined" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                        <TextBlock Text="Date Joined" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource TextMainBrush}" Margin="0,0,0,4"/>
                         <DatePicker x:Name="DpDateJoined" Height="36"/>
                     </StackPanel>
 
                     <!-- Employment Status -->
                     <StackPanel Grid.Row="3" Grid.Column="2" Margin="0,0,0,12">
-                        <TextBlock Text="Status" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                        <TextBlock Text="Status" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource TextMainBrush}" Margin="0,0,0,4"/>
                         <ComboBox x:Name="CmbStatus" Height="36">
                             <ComboBoxItem Content="Active" IsSelected="True"/>
                             <ComboBoxItem Content="Inactive"/>
@@ -92,17 +92,17 @@
 
                     <!-- Residential Address -->
                     <StackPanel Grid.Row="4" Grid.ColumnSpan="3" Margin="0,0,0,12">
-                        <TextBlock Text="Address" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                        <TextBlock Text="Address" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource TextMainBrush}" Margin="0,0,0,4"/>
                         <TextBox x:Name="TxtAddress" Height="50" TextWrapping="Wrap" AcceptsReturn="True"/>
                     </StackPanel>
 
                     <!-- Bank Name & Account Number -->
                     <StackPanel Grid.Row="5" Grid.Column="0">
-                        <TextBlock Text="Bank Name" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                        <TextBlock Text="Bank Name" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource TextMainBrush}" Margin="0,0,0,4"/>
                         <TextBox x:Name="TxtBankName"/>
                     </StackPanel>
                     <StackPanel Grid.Row="5" Grid.Column="2">
-                        <TextBlock Text="Bank Account Number" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                        <TextBlock Text="Bank Account Number" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource TextMainBrush}" Margin="0,0,0,4"/>
                         <TextBox x:Name="TxtBankAccount"/>
                     </StackPanel>
                 </Grid>

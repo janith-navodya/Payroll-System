@@ -7,7 +7,7 @@ namespace PayrollManagement.Services
 {
     public static class ThemeManager
     {
-        public static bool IsDarkMode { get; private set; } = true; // Default to eye-friendly Dark Mode
+        public static bool IsDarkMode { get; private set; } = true;
 
         public static event Action ThemeChanged;
 
@@ -57,7 +57,7 @@ namespace PayrollManagement.Services
 
             if (dark)
             {
-                // Dark Theme Palette (Modern Slate Dark Mode)
+                // Dark Theme Palette (Executive Dark Slate)
                 SetBrush(res, "BackgroundBrush", Color.FromRgb(15, 23, 42));       // #0F172A
                 SetBrush(res, "CardBrush", Color.FromRgb(30, 41, 59));            // #1E293B
                 SetBrush(res, "CardSubtleBrush", Color.FromRgb(22, 32, 50));      // #162032
@@ -67,8 +67,14 @@ namespace PayrollManagement.Services
                 SetBrush(res, "TextSecondaryBrush", Color.FromRgb(148, 163, 184));// #94A3B8
                 SetBrush(res, "BorderBrush", Color.FromRgb(51, 65, 85));          // #334155
                 SetBrush(res, "InputBgBrush", Color.FromRgb(15, 23, 42));         // #0F172A
+                SetBrush(res, "PopupBgBrush", Color.FromRgb(30, 41, 59));         // #1E293B
+                SetBrush(res, "PopupBorderBrush", Color.FromRgb(71, 85, 105));    // #475569
+                SetBrush(res, "ItemHoverBrush", Color.FromRgb(37, 99, 235));      // #2563EB
                 SetBrush(res, "DataGridRowBrush", Color.FromRgb(30, 41, 59));
-                SetBrush(res, "DataGridAltRowBrush", Color.FromRgb(24, 34, 50));
+                SetBrush(res, "DataGridAltRowBrush", Color.FromRgb(22, 32, 50));
+                SetBrush(res, "DataGridHeaderBrush", Color.FromRgb(15, 23, 42));
+                SetBrush(res, "ScrollbarThumbBrush", Color.FromRgb(71, 85, 105));
+                SetBrush(res, "ScrollbarTrackBrush", Color.FromRgb(15, 23, 42));
             }
             else
             {
@@ -82,8 +88,14 @@ namespace PayrollManagement.Services
                 SetBrush(res, "TextSecondaryBrush", Color.FromRgb(100, 116, 139));// #64748B
                 SetBrush(res, "BorderBrush", Color.FromRgb(226, 232, 240));       // #E2E8F0
                 SetBrush(res, "InputBgBrush", Color.FromRgb(255, 255, 255));      // #FFFFFF
+                SetBrush(res, "PopupBgBrush", Color.FromRgb(255, 255, 255));      // #FFFFFF
+                SetBrush(res, "PopupBorderBrush", Color.FromRgb(203, 213, 225));  // #CBD5E1
+                SetBrush(res, "ItemHoverBrush", Color.FromRgb(219, 234, 254));    // #DBEAFE
                 SetBrush(res, "DataGridRowBrush", Color.FromRgb(255, 255, 255));
                 SetBrush(res, "DataGridAltRowBrush", Color.FromRgb(248, 250, 252));
+                SetBrush(res, "DataGridHeaderBrush", Color.FromRgb(241, 245, 249));
+                SetBrush(res, "ScrollbarThumbBrush", Color.FromRgb(203, 213, 225));
+                SetBrush(res, "ScrollbarTrackBrush", Color.FromRgb(241, 245, 249));
             }
 
             ThemeChanged?.Invoke();
