@@ -26,11 +26,24 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <!-- Top Controls & Calendar Selection -->
-        <Border Grid.Row="0" Style="{StaticResource CardStyle}" Padding="18,16" Margin="0,0,0,16">
-            <DockPanel LastChildFill="True">
-                <!-- Save Daily Attendance Button -->
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+        <!-- Top Controls & Calendar Selection (WrapPanel to prevent overlapping) -->
+        <Border Grid.Row="0" Style="{StaticResource CardStyle}" Padding="16,14" Margin="0,0,0,16">
+            <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <!-- Date Picker & Schedule Info -->
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,20,4">
+                    <TextBlock Text="Attendance Date:" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource TextMainBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <DatePicker x:Name="DpAttendanceDate" SelectedDateChanged="DpAttendanceDate_SelectedDateChanged" Width="150" Height="36"/>
+
+                    <Border Background="{DynamicResource CardSubtleBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="14,0,0,0" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="Shift: " Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12"/>
+                            <TextBlock Text="08:00 AM – 05:00 PM (Late > 08:00, OT > 17:00)" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource TextMainBrush}"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Action Buttons -->
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,4">
                     <Button Click="BtnFillStandard_Click" Content="Fill All On-Time (08:00 - 17:00)" Style="{StaticResource OutlineBtn}" Margin="0,0,10,0"/>
                     <Button Click="BtnSaveAttendance_Click" Style="{StaticResource SuccessBtn}">
                         <StackPanel Orientation="Horizontal">
@@ -39,20 +52,7 @@
                         </StackPanel>
                     </Button>
                 </StackPanel>
-
-                <!-- Date Picker & Schedule Info -->
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="Attendance Date:" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource TextMainBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <DatePicker x:Name="DpAttendanceDate" SelectedDateChanged="DpAttendanceDate_SelectedDateChanged" Width="160" Height="38"/>
-
-                    <Border Background="{DynamicResource CardSubtleBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="14,8" Margin="20,0,0,0" VerticalAlignment="Center">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="Standard Shift: " Foreground="{DynamicResource TextSecondaryBrush}" FontSize="12"/>
-                            <TextBlock Text="08:00 AM – 05:00 PM (Late after 08:00, OT after 17:00)" FontWeight="SemiBold" FontSize="12" Foreground="{DynamicResource TextMainBrush}"/>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
-            </DockPanel>
+            </WrapPanel>
         </Border>
 
         <!-- Multi-Employee Attendance Table -->
@@ -63,7 +63,8 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <DataGrid x:Name="GridDailyAttendance" Grid.Row="0" BorderThickness="0" CanUserAddRows="False" AutoGenerateColumns="False" SelectionMode="Single">
+                <DataGrid x:Name="GridDailyAttendance" Grid.Row="0" BorderThickness="0" CanUserAddRows="False" AutoGenerateColumns="False" SelectionMode="Single"
+                          FrozenColumnCount="2" ScrollViewer.CanContentScroll="True" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Emp ID" Binding="{Binding [employee_number]}" ElementStyle="{StaticResource CenterCell}" IsReadOnly="True" Width="100"/>
                         <DataGridTextColumn Header="Employee Name" Binding="{Binding [employee_name]}" ElementStyle="{StaticResource LeftCell}" IsReadOnly="True" Width="240"/>

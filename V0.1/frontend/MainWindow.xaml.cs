@@ -1,6 +1,7 @@
 using System;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using PayrollManagement.Services;
 using PayrollManagement.Views;
 
@@ -15,6 +16,42 @@ namespace PayrollManagement
         private ReportsView reportsView;
         private SettingsView settingsView;
         private string currentViewName = "";
+
+        static MainWindow()
+        {
+            EventManager.RegisterClassHandler(typeof(DataGrid), UIElement.PreviewMouseWheelEvent, new MouseWheelEventHandler(OnDataGridMouseWheel));
+        }
+
+        private static void OnDataGridMouseWheel(object sender, MouseWheelEventArgs e)
+        {
+            if (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift))
+            {
+                var grid = sender as DataGrid;
+                if (grid != null)
+                {
+                    var sv = FindVisualChild<ScrollViewer>(grid);
+                    if (sv != null)
+                    {
+                        if (e.Delta < 0) sv.LineRight();
+                        else sv.LineLeft();
+                        e.Handled = true;
+                    }
+                }
+            }
+        }
+
+        private static T FindVisualChild<T>(DependencyObject parent) where T : DependencyObject
+        {
+            if (parent == null) return null;
+            for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); i++)
+            {
+                var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
+                if (child is T typedChild) return typedChild;
+                var childOfChild = FindVisualChild<T>(child);
+                if (childOfChild != null) return childOfChild;
+            }
+            return null;
+        }
 
         public MainWindow()
         {

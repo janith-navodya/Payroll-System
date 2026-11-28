@@ -71,7 +71,8 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <DataGrid x:Name="GridEmployees" Grid.Row="0" BorderThickness="0">
+                <DataGrid x:Name="GridEmployees" Grid.Row="0" BorderThickness="0" FrozenColumnCount="2"
+                          ScrollViewer.CanContentScroll="True" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto">
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Emp ID" Binding="{Binding [employee_number]}" ElementStyle="{StaticResource CenterCell}" Width="105"/>
                         <DataGridTextColumn Header="Full Name" Binding="{Binding [full_name]}" ElementStyle="{StaticResource LeftCell}" Width="240"/>
