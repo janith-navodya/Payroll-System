@@ -76,9 +76,9 @@
                 </DataGrid>
 
                 <!-- Footer Summary -->
-                <Border Grid.Row="1" Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="16,10">
+                <Border Grid.Row="1" Background="{DynamicResource CardSubtleBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="16,10">
                     <DockPanel LastChildFill="True">
-                        <TextBlock x:Name="TxtRecordCount" Text="Total Employees: 0" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        <TextBlock x:Name="TxtRecordCount" Text="Total Employees: 0" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondaryBrush}"/>
                     </DockPanel>
                 </Border>
             </Grid>

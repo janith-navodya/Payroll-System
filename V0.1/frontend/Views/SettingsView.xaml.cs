@@ -9,13 +9,17 @@ namespace PayrollManagement.Views
 {
     public partial class SettingsView : UserControl
     {
+        private bool isLoaded = false;
+
         public SettingsView()
         {
             InitializeComponent();
+            isLoaded = true;
         }
 
         public void RefreshData()
         {
+            if (TxtCompanyName == null || GridBackups == null) return;
             LoadSettings();
             LoadBackups();
         }
@@ -98,8 +102,8 @@ namespace PayrollManagement.Views
 
         private void RbStatutory_Checked(object sender, RoutedEventArgs e)
         {
-            if (PnlStandardStatutory == null || PnlCustomStatutory == null) return;
-            bool isCustom = RbStatutoryCustom.IsChecked == true;
+            if (!isLoaded || PnlStandardStatutory == null || PnlCustomStatutory == null) return;
+            bool isCustom = RbStatutoryCustom != null && RbStatutoryCustom.IsChecked == true;
             PnlStandardStatutory.Visibility = isCustom ? Visibility.Collapsed : Visibility.Visible;
             PnlCustomStatutory.Visibility = isCustom ? Visibility.Visible : Visibility.Collapsed;
         }

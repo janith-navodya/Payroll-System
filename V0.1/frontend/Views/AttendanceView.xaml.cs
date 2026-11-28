@@ -10,15 +10,19 @@ namespace PayrollManagement.Views
     public partial class AttendanceView : UserControl
     {
         private List<Dictionary<string, object>> attendanceRows = new List<Dictionary<string, object>>();
+        private bool isLoaded = false;
 
         public AttendanceView()
         {
             InitializeComponent();
+            isLoaded = true;
             DpAttendanceDate.SelectedDate = DateTime.Today;
         }
 
         public void RefreshData()
         {
+            if (GridDailyAttendance == null || TxtAttendanceCount == null || DpAttendanceDate == null) return;
+
             DateTime targetDate = DpAttendanceDate.SelectedDate.HasValue ? DpAttendanceDate.SelectedDate.Value : DateTime.Today;
             string dateStr = targetDate.ToString("yyyy-MM-dd");
 
@@ -52,15 +56,20 @@ namespace PayrollManagement.Views
             int lateMins = dict.ContainsKey("late_minutes") ? Convert.ToInt32(dict["late_minutes"]) : 0;
             double otHrs = dict.ContainsKey("ot_hours") ? Convert.ToDouble(dict["ot_hours"]) : 0.0;
 
-            dict["late_color"] = lateMins > 0 ? new SolidColorBrush(Color.FromRgb(220, 38, 38)) : new SolidColorBrush(Color.FromRgb(30, 41, 59));
+            var defaultBrush = Application.Current != null && Application.Current.Resources.Contains("TextMainBrush")
+                ? (Brush)Application.Current.Resources["TextMainBrush"]
+                : new SolidColorBrush(Color.FromRgb(248, 250, 252));
+
+            dict["late_color"] = lateMins > 0 ? new SolidColorBrush(Color.FromRgb(239, 68, 68)) : defaultBrush;
             dict["late_font_weight"] = lateMins > 0 ? FontWeights.Bold : FontWeights.Normal;
 
-            dict["ot_color"] = otHrs > 0 ? new SolidColorBrush(Color.FromRgb(22, 163, 74)) : new SolidColorBrush(Color.FromRgb(30, 41, 59));
+            dict["ot_color"] = otHrs > 0 ? new SolidColorBrush(Color.FromRgb(34, 197, 94)) : defaultBrush;
             dict["ot_font_weight"] = otHrs > 0 ? FontWeights.Bold : FontWeights.Normal;
         }
 
         private void DpAttendanceDate_SelectedDateChanged(object sender, SelectionChangedEventArgs e)
         {
+            if (!isLoaded) return;
             RefreshData();
         }
 

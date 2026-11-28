@@ -68,7 +68,7 @@
                 </Grid.RowDefinitions>
 
                 <!-- Report Title Banner -->
-                <Border Grid.Row="0" Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="16,12">
+                <Border Grid.Row="0" Background="{DynamicResource CardSubtleBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,0,0,1" Padding="16,12">
                     <DockPanel LastChildFill="True">
                         <TextBlock x:Name="TxtReportTitle" Text="Report Results" FontSize="15" FontWeight="Bold" Foreground="{StaticResource TextMainBrush}"/>
                     </DockPanel>

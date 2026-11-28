@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Windows;
 using PayrollManagement.Services;
 
@@ -9,6 +10,36 @@ namespace PayrollManagement
         protected override void OnStartup(StartupEventArgs e)
         {
             base.OnStartup(e);
+
+            // Global exception logging & error handling
+            DispatcherUnhandledException += (s, args) =>
+            {
+                try
+                {
+                    File.AppendAllText("error.log", string.Format("[{0}] Dispatcher Exception: {1}\n", DateTime.Now, args.Exception));
+                }
+                catch { }
+
+                MessageBox.Show(
+                    "An unexpected error occurred: " + args.Exception.Message + "\n\nDetails have been logged to error.log.",
+                    "Application Notice",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning
+                );
+                args.Handled = true; // Prevent application crash
+            };
+
+            AppDomain.CurrentDomain.UnhandledException += (s, args) =>
+            {
+                try
+                {
+                    File.AppendAllText("error.log", string.Format("[{0}] Domain Unhandled: {1}\n", DateTime.Now, args.ExceptionObject));
+                }
+                catch { }
+            };
+
+            // Initialize theme (Default to eye-friendly Dark Mode)
+            ThemeManager.Initialize();
 
             // Ensure python backend runs locally
             bool ok = BackendProcessManager.EnsureBackendRunning();

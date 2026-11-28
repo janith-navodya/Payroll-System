@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
@@ -12,14 +13,17 @@ namespace PayrollManagement.Views
         private List<Dictionary<string, object>> periodList = new List<Dictionary<string, object>>();
         private List<Dictionary<string, object>> employeeList = new List<Dictionary<string, object>>();
         private int currentPeriodId = 0;
+        private bool isLoaded = false;
 
         public ReportsView()
         {
             InitializeComponent();
+            isLoaded = true;
         }
 
         public void RefreshData()
         {
+            if (CmbReportPeriod == null || CmbReportEmployee == null || GridReport == null) return;
             LoadPeriods();
             LoadEmployees();
             LoadActiveReport();
@@ -27,6 +31,7 @@ namespace PayrollManagement.Views
 
         private void LoadPeriods()
         {
+            if (CmbReportPeriod == null) return;
             var res = ApiClient.Get("/api/periods");
             periodList.Clear();
             CmbReportPeriod.Items.Clear();
@@ -57,6 +62,7 @@ namespace PayrollManagement.Views
 
         private void LoadEmployees()
         {
+            if (CmbReportEmployee == null) return;
             var res = ApiClient.Get("/api/employees?status=Active");
             employeeList.Clear();
             CmbReportEmployee.Items.Clear();
@@ -86,7 +92,7 @@ namespace PayrollManagement.Views
 
         private void CmbReportType_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (PnlPeriodChooser == null || PnlEmployeeChooser == null) return;
+            if (!isLoaded || PnlPeriodChooser == null || PnlEmployeeChooser == null || CmbReportType == null || CmbReportType.SelectedItem == null) return;
             string selected = ((ComboBoxItem)CmbReportType.SelectedItem).Content.ToString();
 
             if (selected.Contains("Payslip"))
@@ -111,7 +117,7 @@ namespace PayrollManagement.Views
 
         private void LoadActiveReport()
         {
-            if (CmbReportType == null || CmbReportType.SelectedItem == null) return;
+            if (CmbReportType == null || CmbReportType.SelectedItem == null || GridReport == null) return;
 
             string selected = ((ComboBoxItem)CmbReportType.SelectedItem).Content.ToString();
             string repType = "payroll_summary";
@@ -125,7 +131,7 @@ namespace PayrollManagement.Views
             else if (selected.Contains("Payslip")) repType = "payroll_summary";
 
             int pId = 0;
-            if (CmbReportPeriod.SelectedIndex >= 0 && CmbReportPeriod.SelectedIndex < periodList.Count)
+            if (CmbReportPeriod != null && CmbReportPeriod.SelectedIndex >= 0 && CmbReportPeriod.SelectedIndex < periodList.Count)
             {
                 pId = Convert.ToInt32(periodList[CmbReportPeriod.SelectedIndex]["id"]);
                 currentPeriodId = pId;
@@ -137,12 +143,41 @@ namespace PayrollManagement.Views
                 var data = res["data"] as Dictionary<string, object>;
                 if (data != null)
                 {
-                    TxtReportTitle.Text = data.ContainsKey("title") ? data["title"].ToString() : "Report Results";
+                    if (TxtReportTitle != null)
+                    {
+                        TxtReportTitle.Text = data.ContainsKey("title") ? data["title"].ToString() : "Report Results";
+                    }
+
                     if (data.ContainsKey("rows"))
                     {
                         var rows = data["rows"] as System.Collections.ArrayList;
+                        DataTable dt = new DataTable();
+                        if (rows != null && rows.Count > 0)
+                        {
+                            var first = rows[0] as Dictionary<string, object>;
+                            if (first != null)
+                            {
+                                foreach (var key in first.Keys)
+                                {
+                                    dt.Columns.Add(key);
+                                }
+                                foreach (var item in rows)
+                                {
+                                    var r = item as Dictionary<string, object>;
+                                    if (r != null)
+                                    {
+                                        var dr = dt.NewRow();
+                                        foreach (var key in first.Keys)
+                                        {
+                                            dr[key] = r.ContainsKey(key) && r[key] != null ? r[key].ToString() : "";
+                                        }
+                                        dt.Rows.Add(dr);
+                                    }
+                                }
+                            }
+                        }
                         GridReport.ItemsSource = null;
-                        GridReport.ItemsSource = rows;
+                        GridReport.ItemsSource = dt.DefaultView;
                     }
                 }
             }

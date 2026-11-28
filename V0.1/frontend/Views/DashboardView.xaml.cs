@@ -19,6 +19,7 @@ namespace PayrollManagement.Views
 
         public void RefreshData()
         {
+            if (TxtActiveEmployees == null || TxtTodayAttendance == null) return;
             var res = ApiClient.Get("/api/dashboard");
             if (res != null && res.ContainsKey("data"))
             {

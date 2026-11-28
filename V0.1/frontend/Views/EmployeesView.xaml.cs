@@ -10,14 +10,18 @@ namespace PayrollManagement.Views
     public partial class EmployeesView : UserControl
     {
         private List<Dictionary<string, object>> currentEmployees = new List<Dictionary<string, object>>();
+        private bool isLoaded = false;
 
         public EmployeesView()
         {
             InitializeComponent();
+            isLoaded = true;
         }
 
         public void RefreshData()
         {
+            if (GridEmployees == null || TxtRecordCount == null) return;
+
             string search = TxtSearch != null ? TxtSearch.Text.Trim() : "";
             string status = "Active";
             if (CmbStatusFilter != null && CmbStatusFilter.SelectedItem != null)
@@ -59,12 +63,17 @@ namespace PayrollManagement.Views
 
         private void TxtSearch_TextChanged(object sender, TextChangedEventArgs e)
         {
-            TxtSearchPlaceholder.Visibility = string.IsNullOrEmpty(TxtSearch.Text) ? Visibility.Visible : Visibility.Collapsed;
+            if (!isLoaded) return;
+            if (TxtSearchPlaceholder != null)
+            {
+                TxtSearchPlaceholder.Visibility = string.IsNullOrEmpty(TxtSearch.Text) ? Visibility.Visible : Visibility.Collapsed;
+            }
             RefreshData();
         }
 
         private void CmbStatusFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            if (!isLoaded) return;
             RefreshData();
         }
 
@@ -112,9 +121,11 @@ namespace PayrollManagement.Views
             var emp = btn != null ? btn.DataContext as Dictionary<string, object> : null;
             if (emp != null)
             {
-                string name = emp.ContainsKey("full_name") ? emp["full_name"].ToString() : "this employee";
+                int empId = Convert.ToInt32(emp["id"]);
+                string name = emp.ContainsKey("full_name") ? emp["full_name"].ToString() : "Employee";
+
                 var confirm = MessageBox.Show(
-                    string.Format("Are you sure you want to deactivate {0}?\n\nHistorical payroll, salary, and attendance records will remain preserved and safe.", name),
+                    string.Format("Are you sure you want to deactivate {0}?\nHistorical payroll and attendance records will be preserved safely.", name),
                     "Confirm Deactivation",
                     MessageBoxButton.YesNo,
                     MessageBoxImage.Question
@@ -122,9 +133,15 @@ namespace PayrollManagement.Views
 
                 if (confirm == MessageBoxResult.Yes)
                 {
-                    int empId = Convert.ToInt32(emp["id"]);
-                    var res = ApiClient.Post(string.Format("/api/employees/{0}/deactivate", empId), new object());
-                    RefreshData();
+                    var res = ApiClient.Post(string.Format("/api/employees/delete?id={0}", empId), new object());
+                    if (res != null && res.ContainsKey("success") && Convert.ToBoolean(res["success"]))
+                    {
+                        RefreshData();
+                    }
+                    else
+                    {
+                        MessageBox.Show("Failed to deactivate employee.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    }
                 }
             }
         }

@@ -15,19 +15,24 @@ namespace PayrollManagement.Views
         private List<Dictionary<string, object>> payrollRows = new List<Dictionary<string, object>>();
         private int currentPeriodId = 0;
         private bool isCurrentApproved = false;
+        private bool isLoaded = false;
 
         public PayrollView()
         {
             InitializeComponent();
+            isLoaded = true;
         }
 
         public void RefreshData()
         {
+            if (CmbPeriods == null || GridPayrollSheet == null) return;
             LoadPeriods();
         }
 
         private void LoadPeriods()
         {
+            if (CmbPeriods == null) return;
+
             var res = ApiClient.Get("/api/periods");
             periods.Clear();
             CmbPeriods.Items.Clear();
@@ -65,13 +70,14 @@ namespace PayrollManagement.Views
             }
             else
             {
-                TxtPeriodStatusBadge.Text = "No Periods";
-                GridPayrollSheet.ItemsSource = null;
+                if (TxtPeriodStatusBadge != null) TxtPeriodStatusBadge.Text = "No Periods";
+                if (GridPayrollSheet != null) GridPayrollSheet.ItemsSource = null;
             }
         }
 
         private void CmbPeriods_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
+            if (!isLoaded || CmbPeriods == null) return;
             int idx = CmbPeriods.SelectedIndex;
             if (idx >= 0 && idx < periods.Count)
             {
@@ -83,6 +89,8 @@ namespace PayrollManagement.Views
 
         private void LoadPayrollPreview(int periodId)
         {
+            if (GridPayrollSheet == null) return;
+
             var res = ApiClient.Get(string.Format("/api/payroll/preview?period_id={0}", periodId));
             payrollRows.Clear();
 
@@ -94,19 +102,25 @@ namespace PayrollManagement.Views
                     isCurrentApproved = data.ContainsKey("is_approved") && Convert.ToBoolean(data["is_approved"]);
                     if (isCurrentApproved)
                     {
-                        TxtPeriodStatusBadge.Text = "APPROVED / LOCKED";
-                        BadgePeriodStatus.Background = new SolidColorBrush(Color.FromRgb(220, 252, 231));
-                        TxtPeriodStatusBadge.Foreground = new SolidColorBrush(Color.FromRgb(21, 128, 61));
-                        BtnApprovePayroll.IsEnabled = false;
-                        BtnApprovePayroll.Content = "✓ Approved";
+                        if (TxtPeriodStatusBadge != null) TxtPeriodStatusBadge.Text = "APPROVED / LOCKED";
+                        if (BadgePeriodStatus != null) BadgePeriodStatus.Background = new SolidColorBrush(Color.FromRgb(22, 101, 52));
+                        if (TxtPeriodStatusBadge != null) TxtPeriodStatusBadge.Foreground = new SolidColorBrush(Color.FromRgb(220, 252, 231));
+                        if (BtnApprovePayroll != null)
+                        {
+                            BtnApprovePayroll.IsEnabled = false;
+                            BtnApprovePayroll.Content = "✓ Approved";
+                        }
                     }
                     else
                     {
-                        TxtPeriodStatusBadge.Text = "DRAFT / EDITABLE";
-                        BadgePeriodStatus.Background = new SolidColorBrush(Color.FromRgb(254, 243, 199));
-                        TxtPeriodStatusBadge.Foreground = new SolidColorBrush(Color.FromRgb(180, 83, 9));
-                        BtnApprovePayroll.IsEnabled = true;
-                        BtnApprovePayroll.Content = "🔒 Approve & Finalize";
+                        if (TxtPeriodStatusBadge != null) TxtPeriodStatusBadge.Text = "DRAFT / EDITABLE";
+                        if (BadgePeriodStatus != null) BadgePeriodStatus.Background = new SolidColorBrush(Color.FromRgb(120, 53, 15));
+                        if (TxtPeriodStatusBadge != null) TxtPeriodStatusBadge.Foreground = new SolidColorBrush(Color.FromRgb(254, 243, 199));
+                        if (BtnApprovePayroll != null)
+                        {
+                            BtnApprovePayroll.IsEnabled = true;
+                            BtnApprovePayroll.Content = "🔒 Approve & Finalize";
+                        }
                     }
 
                     if (data.ContainsKey("rows"))
@@ -131,10 +145,10 @@ namespace PayrollManagement.Views
                         var t = data["totals"] as Dictionary<string, object>;
                         if (t != null)
                         {
-                            TxtTotalGross.Text = string.Format("Rs. {0:N2}", Convert.ToDouble(t["total_gross"]));
-                            TxtTotalDeductions.Text = string.Format("Rs. {0:N2}", Convert.ToDouble(t["total_employee_deductions"]));
-                            TxtTotalNet.Text = string.Format("Rs. {0:N2}", Convert.ToDouble(t["total_net"]));
-                            TxtTotalEmployer.Text = string.Format("Rs. {0:N2}", Convert.ToDouble(t["total_employer_contributions"]));
+                            if (TxtTotalGross != null) TxtTotalGross.Text = string.Format("Rs. {0:N2}", SafeGetDouble(t, "total_gross"));
+                            if (TxtTotalDeductions != null) TxtTotalDeductions.Text = string.Format("Rs. {0:N2}", SafeGetDouble(t, "total_employee_deductions"));
+                            if (TxtTotalNet != null) TxtTotalNet.Text = string.Format("Rs. {0:N2}", SafeGetDouble(t, "total_net"));
+                            if (TxtTotalEmployer != null) TxtTotalEmployer.Text = string.Format("Rs. {0:N2}", SafeGetDouble(t, "total_employer_contributions"));
                         }
                     }
                 }
@@ -144,24 +158,34 @@ namespace PayrollManagement.Views
             GridPayrollSheet.ItemsSource = payrollRows;
         }
 
+        private double SafeGetDouble(Dictionary<string, object> dict, string key)
+        {
+            if (dict != null && dict.ContainsKey(key) && dict[key] != null)
+            {
+                double val;
+                if (double.TryParse(dict[key].ToString(), out val)) return val;
+            }
+            return 0.0;
+        }
+
         private void FormatPayrollRow(Dictionary<string, object> r)
         {
-            r["basic_salary_fmt"] = string.Format("Rs. {0:N2}", Convert.ToDouble(r["basic_salary"]));
-            r["ot_amount_fmt"] = string.Format("Rs. {0:N2}", Convert.ToDouble(r["ot_amount"]));
-            r["late_ded_fmt"] = string.Format("Rs. {0:N2}", Convert.ToDouble(r["late_deduction"]));
-            r["att_bonus_fmt"] = string.Format("Rs. {0:N2}", Convert.ToDouble(r["attendance_bonus"]));
-            r["other_bonus_fmt"] = string.Format("Rs. {0:N2}", Convert.ToDouble(r["other_bonuses"]));
-            r["allow_fmt"] = string.Format("Rs. {0:N2}", Convert.ToDouble(r["allowances"]));
-            r["gross_fmt"] = string.Format("Rs. {0:N2}", Convert.ToDouble(r["gross_earnings"]));
-            r["advance_fmt"] = string.Format("Rs. {0:N2}", Convert.ToDouble(r["advance_deduction"]));
-            r["loan_fmt"] = string.Format("Rs. {0:N2}", Convert.ToDouble(r["loan_deduction"]));
-            r["other_ded_fmt"] = string.Format("Rs. {0:N2}", Convert.ToDouble(r["other_deductions"]));
-            r["emp_epf_fmt"] = string.Format("Rs. {0:N2}", Convert.ToDouble(r["employee_epf"]));
-            r["tot_ded_fmt"] = string.Format("Rs. {0:N2}", Convert.ToDouble(r["total_deductions"]));
-            r["net_fmt"] = string.Format("Rs. {0:N2}", Convert.ToDouble(r["net_salary"]));
-            r["empr_epf_fmt"] = string.Format("Rs. {0:N2}", Convert.ToDouble(r["employer_epf"]));
-            r["empr_etf_fmt"] = string.Format("Rs. {0:N2}", Convert.ToDouble(r["employer_etf"]));
-            r["tot_cont_fmt"] = string.Format("Rs. {0:N2}", Convert.ToDouble(r["total_contributions"]));
+            r["basic_salary_fmt"] = string.Format("Rs. {0:N2}", SafeGetDouble(r, "basic_salary"));
+            r["ot_amount_fmt"] = string.Format("Rs. {0:N2}", SafeGetDouble(r, "ot_amount"));
+            r["late_ded_fmt"] = string.Format("Rs. {0:N2}", SafeGetDouble(r, "late_deduction"));
+            r["att_bonus_fmt"] = string.Format("Rs. {0:N2}", SafeGetDouble(r, "attendance_bonus"));
+            r["other_bonus_fmt"] = string.Format("Rs. {0:N2}", SafeGetDouble(r, "other_bonuses"));
+            r["allow_fmt"] = string.Format("Rs. {0:N2}", SafeGetDouble(r, "allowances"));
+            r["gross_fmt"] = string.Format("Rs. {0:N2}", SafeGetDouble(r, "gross_earnings"));
+            r["advance_fmt"] = string.Format("Rs. {0:N2}", SafeGetDouble(r, "advance_deduction"));
+            r["loan_fmt"] = string.Format("Rs. {0:N2}", SafeGetDouble(r, "loan_deduction"));
+            r["other_ded_fmt"] = string.Format("Rs. {0:N2}", SafeGetDouble(r, "other_deductions"));
+            r["emp_epf_fmt"] = string.Format("Rs. {0:N2}", SafeGetDouble(r, "employee_epf"));
+            r["tot_ded_fmt"] = string.Format("Rs. {0:N2}", SafeGetDouble(r, "total_deductions"));
+            r["net_fmt"] = string.Format("Rs. {0:N2}", SafeGetDouble(r, "net_salary"));
+            r["empr_epf_fmt"] = string.Format("Rs. {0:N2}", SafeGetDouble(r, "employer_epf"));
+            r["empr_etf_fmt"] = string.Format("Rs. {0:N2}", SafeGetDouble(r, "employer_etf"));
+            r["tot_cont_fmt"] = string.Format("Rs. {0:N2}", SafeGetDouble(r, "total_contributions"));
         }
 
         private void BtnNewPeriod_Click(object sender, RoutedEventArgs e)
