@@ -1,0 +1,16 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# PyInstaller temporary build artifacts
+build/
+dist/
+*.spec.bak
+
+# Local runtime data & caches
+.payroll_data/
+wheels/
+*.db
+*.log
+.pytest_cache/
