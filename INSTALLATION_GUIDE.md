@@ -1,76 +1,79 @@
-# SRI LANKAN PAYROLL, HR & EMPLOYEE MANAGEMENT SYSTEM
+# SRI LANKAN PAYROLL MANAGEMENT SYSTEM
 ## Installation and Deployment Guide
 
 ---
 
 ### 1. System Requirements
 
-- **Operating System:** Windows 10, Windows 11, or Windows Server 2016+ (64-bit)
+- **Operating System:** Windows 10 (64-bit), Windows 11 (64-bit), or Windows Server 2016+
 - **Architecture:** x64
-- **Internet Connection:** **None required (100% Offline Application)**
-- **Disk Space:** 300 MB for application files and local database
-- **Memory (RAM):** 4 GB minimum (8 GB recommended)
-- **Display Resolution:** 1366x768 minimum (supports Full HD and 4K displays with DPI scaling)
+- **Internet Access:** **None required (100% Fully Offline Desktop Software)**
+- **Hardware Minimums:**
+  - Processor: 1.6 GHz dual-core or faster
+  - RAM: 4 GB minimum (8 GB recommended)
+  - Disk Space: 300 MB free space
+  - Resolution: 1366x768 minimum (fully optimized for 1600x900 and 1920x1080 Full HD)
 
 ---
 
-### 2. Deployment Options
+### 2. Standalone Windows Executable Deployment (Recommended)
 
-#### Option A: Running Standalone Windows Executable (Recommended for End-Users)
-1. Navigate to the release directory:
+1. Locate the standalone build folder:
    ```
-   dist/SriLankanPayroll/
+   dist/PayrollManagement/
    ```
-2. Double-click `SriLankanPayroll.exe`.
-3. The application will start in maximized mode.
-4. You can create a desktop shortcut by right-clicking `SriLankanPayroll.exe` -> **Send to** -> **Desktop (create shortcut)**.
-
-#### Option B: Running from Source Code (For Developers & System Administrators)
-1. Prerequisites:
-   - Python 3.12 or compatible (3.12 - 3.13)
-2. Install dependencies:
-   ```powershell
-   pip install -r requirements.txt
+2. Double-click:
    ```
-3. Launch the desktop application:
-   ```powershell
-   python -m payroll_app.main
+   PayrollManagement.exe
    ```
+3. The application will start in maximized window mode.
+4. **Desktop Shortcut:** Right-click `PayrollManagement.exe` -> **Send to** -> **Desktop (create shortcut)**.
 
 ---
 
-### 3. Database Storage & Offline Data Durability
+### 3. Developer / Source Code Setup
+
+If running from Python source:
+```powershell
+# 1. Ensure Python 3.12 or compatible is installed
+python --version
+
+# 2. Install requirements
+pip install -r requirements.txt
+
+# 3. Launch the desktop software
+python -m payroll_app.main
+```
+
+To build the executable yourself:
+```powershell
+python build_exe.py
+```
+
+---
+
+### 4. Database Safety and Offline Persistence
 
 - **Database Engine:** SQLite 3 with Write-Ahead Logging (`WAL`) mode enabled.
-- **Data Location:** 
-  To ensure write safety and prevent permission issues when installed in `C:\Program Files`, the database is persisted outside the application directory at:
+- **AppData Directory:**
+  The active database is stored safely in the user's AppData roaming directory:
   ```
   %APPDATA%\SriLankanPayroll\data\payroll.db
   ```
-  *(With automatic fallback to `.payroll_data` in portable mode).*
+  *(With portable mode fallback to `.payroll_data\data\payroll.db` if roaming AppData is unavailable).*
 - **Automatic Initialization:**
-  On first launch, the software automatically executes DDL schemas, creates foreign keys and performance indexes, and seeds the default company profile, administrative accounts, statutory rates, and sample employee records.
+  On the first launch, tables and statutory rates are automatically created. No manual SQL scripts are required.
+- **Data Protection:**
+  The database is never deleted or overwritten during application updates or rebuilds.
 
 ---
 
-### 4. Portable Deployment to Another Windows PC
+### 5. Moving to Another Windows PC
 
-To transfer the entire software, database, and historical payroll records to a separate Windows computer:
-1. Copy the `dist/SriLankanPayroll` directory to an external USB drive.
-2. In the application, navigate to **Backup & Recovery** and click **"Create Backup Snapshot Now"**.
-3. Copy the generated `.zip` backup from `%APPDATA%\SriLankanPayroll\backups\` to the USB drive.
-4. On the target computer, open `SriLankanPayroll.exe`, go to **Backup & Recovery**, and click **"Restore from Backup File"** to load all records instantly.
-
----
-
-### 5. Default User Accounts and Credentials
-
-| Username | Default Password | Role | Access Scope |
-| :--- | :--- | :--- | :--- |
-| `admin` | `admin123` | **Administrator** | Full system control, approvals, settings & backups |
-| `hrmanager` | `hr123` | **HR Manager** | Employee lifecycle, attendance & leave approvals |
-| `payroll` | `pay123` | **Payroll Officer** | Attendance, salary structures, payroll calculations |
-| `accountant` | `acc123` | **Accountant** | Financial review, payroll approval, bank disbursements |
-| `viewer` | `view123` | **Viewer** | Read-only reporting and audit viewing |
-
-*Note: Passwords are encrypted using salted PBKDF2-HMAC-SHA256.*
+To transfer the entire software and company records to a new computer:
+1. Copy the `dist/PayrollManagement/` folder to a USB flash drive.
+2. Inside the application on the old PC, go to **Settings** -> **Group D (Database Management)** -> click **[ BACKUP DATABASE NOW ]**.
+3. Copy the resulting ZIP backup file from the backup folder onto the USB drive.
+4. Paste the `PayrollManagement` folder onto the new PC.
+5. Launch `PayrollManagement.exe` on the new PC.
+6. In **Settings** -> **Group D**, click **[ RESTORE DATABASE ]** and select the ZIP file from your USB drive. All employee, attendance, and payroll records are restored instantly.

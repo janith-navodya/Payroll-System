@@ -1,219 +1,419 @@
 """
-Attendance and Shift Management View.
-Allows manual daily IN/OUT logging, bulk attendance marking, automatic
-late and overtime calculations, status tracking, and missing punch alerts.
+Streamlined Attendance System for Sri Lankan Payroll Management System.
+Designed for 20-25 employees with fast entry, auto late/OT calculation,
+daily navigation, status colors, and monthly attendance viewing.
 """
 
-from datetime import date
+from datetime import date, datetime, timedelta
+from typing import Optional
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QDateEdit,
     QComboBox, QTableWidget, QTableWidgetItem, QHeaderView, QMessageBox,
-    QDialog, QFormLayout, QTimeEdit, QLineEdit, QFileDialog
+    QDialog, QFrame, QLineEdit
 )
-from PySide6.QtCore import Qt, QDate, QTime
+from PySide6.QtCore import Qt, QDate
 from ...database.connection import DatabaseManager
 from ...services.attendance_service import AttendanceService
+from ...engines.attendance_engine import AttendanceEngine
 
 
-class BulkAttendanceDialog(QDialog):
-    """Mark all active employees Present or with a specific status."""
+class MonthlyAttendanceDialog(QDialog):
+    """View monthly attendance summary for all employees."""
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Bulk Attendance Entry")
-        self.resize(400, 250)
+        self.setWindowTitle("Monthly Attendance Summary")
+        self.resize(800, 520)
+        self.init_ui()
+        self.load_summary()
+
+    def init_ui(self):
         v = QVBoxLayout(self)
+        v.setContentsMargins(20, 20, 20, 20)
+        v.setSpacing(14)
 
-        f = QFormLayout()
-        self.dt_date = QDateEdit(calendarPopup=True)
-        self.dt_date.setDate(QDate.currentDate())
-        self.cmb_status = QComboBox()
-        self.cmb_status.addItems(["Present", "Absent", "Holiday", "Poya Day", "Public Holiday", "Weekend"])
-        self.tm_in = QTimeEdit()
-        self.tm_in.setTime(QTime(8, 0))
-        self.tm_out = QTimeEdit()
-        self.tm_out.setTime(QTime(17, 0))
+        # Header bar with month selection
+        h_ctrl = QHBoxLayout()
+        lbl_title = QLabel("Monthly Attendance Summary")
+        lbl_title.setObjectName("SectionTitle")
+        h_ctrl.addWidget(lbl_title)
+        h_ctrl.addStretch()
 
-        f.addRow("Date *:", self.dt_date)
-        f.addRow("Attendance Status *:", self.cmb_status)
-        f.addRow("Actual IN (if Present):", self.tm_in)
-        f.addRow("Actual OUT (if Present):", self.tm_out)
-        v.addLayout(f)
+        lbl_m = QLabel("Month:")
+        lbl_m.setStyleSheet("font-weight: 600; color: #64748B;")
+        today = date.today()
+        self.cmb_month = QComboBox()
+        for m in range(1, 13):
+            self.cmb_month.addItem(f"{today.year} - Month {m:02d}", (today.year, m))
+        self.cmb_month.setCurrentIndex(today.month - 1)
+        self.cmb_month.currentIndexChanged.connect(self.load_summary)
 
-        h = QHBoxLayout()
-        h.addStretch()
-        btn_cancel = QPushButton("Cancel")
-        btn_cancel.setObjectName("SecondaryBtn")
-        btn_cancel.clicked.connect(self.reject)
-        btn_apply = QPushButton("Apply to All Active Employees")
-        btn_apply.clicked.connect(self.apply_bulk)
-        h.addWidget(btn_cancel)
-        h.addWidget(btn_apply)
-        v.addLayout(h)
+        h_ctrl.addWidget(lbl_m)
+        h_ctrl.addWidget(self.cmb_month)
+        v.addLayout(h_ctrl)
 
-    def apply_bulk(self):
-        sel_date = self.dt_date.date().toPython()
-        status = self.cmb_status.currentText()
-        act_in = self.tm_in.time().toString("HH:mm") if status == "Present" else None
-        act_out = self.tm_out.time().toString("HH:mm") if status == "Present" else None
+        self.table = QTableWidget()
+        self.table.setColumnCount(6)
+        self.table.setHorizontalHeaderLabels([
+            "Employee ID", "Employee Name", "Days Present", "Days Absent", "Total Late (Mins)", "Total OT (Hours)"
+        ])
+        self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
+        self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
+        self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeToContents)
+        self.table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeToContents)
+        self.table.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeToContents)
+        self.table.horizontalHeader().setSectionResizeMode(5, QHeaderView.ResizeToContents)
+        self.table.setAlternatingRowColors(True)
+        self.table.verticalHeader().setVisible(False)
+        v.addWidget(self.table)
 
-        employees = DatabaseManager.execute_query("SELECT id FROM employees WHERE employment_status = 'Active'")
-        records = []
-        for emp in employees:
-            records.append({
-                "employee_id": emp["id"],
-                "attendance_date": sel_date,
-                "actual_in": act_in,
-                "actual_out": act_out,
-                "status": status,
-                "remarks": "Bulk entry"
-            })
-        AttendanceService.bulk_record_attendance(records)
-        QMessageBox.information(self, "Success", f"Recorded attendance for {len(records)} employees.")
-        self.accept()
+        btn_close = QPushButton("Close")
+        btn_close.setObjectName("SecondaryBtn")
+        btn_close.setFixedWidth(100)
+        btn_close.clicked.connect(self.accept)
+        v.addWidget(btn_close, alignment=Qt.AlignRight)
+
+    def load_summary(self):
+        year, month = self.cmb_month.currentData()
+        start_d = date(year, month, 1)
+        if month == 12:
+            end_d = date(year + 1, 1, 1) - timedelta(days=1)
+        else:
+            end_d = date(year, month + 1, 1) - timedelta(days=1)
+
+        sql = """
+            SELECT
+                e.employee_number,
+                e.full_name,
+                SUM(CASE WHEN a.attendance_status IN ('Present', 'Late') THEN 1 ELSE 0 END) as days_present,
+                SUM(CASE WHEN a.attendance_status = 'Absent' THEN 1 ELSE 0 END) as days_absent,
+                COALESCE(SUM(a.late_minutes), 0) as total_late,
+                COALESCE(SUM(a.ot_minutes), 0) as total_ot
+            FROM employees e
+            LEFT JOIN attendance a ON e.id = a.employee_id AND a.attendance_date BETWEEN ? AND ?
+            WHERE e.employment_status = 'Active'
+            GROUP BY e.id
+            ORDER BY e.employee_number ASC
+        """
+        rows = DatabaseManager.execute_query(sql, (str(start_d), str(end_d)))
+        self.table.setRowCount(len(rows))
+
+        for r_idx, r in enumerate(rows):
+            ot_hours = round(r["total_ot"] / 60.0, 1)
+            self.table.setItem(r_idx, 0, QTableWidgetItem(r["employee_number"]))
+            self.table.setItem(r_idx, 1, QTableWidgetItem(r["full_name"]))
+            self.table.setItem(r_idx, 2, QTableWidgetItem(str(r["days_present"] or 0)))
+            self.table.setItem(r_idx, 3, QTableWidgetItem(str(r["days_absent"] or 0)))
+            self.table.setItem(r_idx, 4, QTableWidgetItem(str(r["total_late"] or 0)))
+            self.table.setItem(r_idx, 5, QTableWidgetItem(str(ot_hours)))
 
 
 class AttendanceView(QWidget):
+    """
+    Main Attendance Section.
+    """
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.is_loading = False
         self.init_ui()
+        self.load_attendance_for_date()
 
     def init_ui(self):
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 20, 20, 20)
-        layout.setSpacing(14)
+        main_layout = QVBoxLayout(self)
+        main_layout.setContentsMargins(24, 24, 24, 24)
+        main_layout.setSpacing(16)
 
-        # Header Title
-        h_bar = QHBoxLayout()
-        v_title = QVBoxLayout()
-        lbl_title = QLabel("Attendance Management")
-        lbl_title.setStyleSheet("font-size: 20px; font-weight: 700; color: #1B365D;")
-        lbl_sub = QLabel("Daily IN/OUT tracking, shift grace period matching, automated late and overtime computation")
-        lbl_sub.setStyleSheet("font-size: 12px; color: #64748B;")
-        v_title.addWidget(lbl_title)
-        v_title.addWidget(lbl_sub)
-        h_bar.addLayout(v_title)
-        h_bar.addStretch()
+        # Title
+        lbl_head = QLabel("ATTENDANCE MANAGEMENT")
+        lbl_head.setObjectName("MainPageTitle")
+        main_layout.addWidget(lbl_head)
 
-        btn_bulk = QPushButton("Bulk Attendance Entry")
-        btn_bulk.clicked.connect(self.bulk_entry)
-        h_bar.addWidget(btn_bulk)
+        # ----------------------------------------------------
+        # Top Control Area: Date Selector + Navigation Buttons
+        # ----------------------------------------------------
+        top_frame = QFrame()
+        top_frame.setObjectName("CardWidget")
+        h_ctrl = QHBoxLayout(top_frame)
+        h_ctrl.setContentsMargins(16, 12, 16, 12)
+        h_ctrl.setSpacing(10)
 
-        btn_alerts = QPushButton("Check Missing Attendance")
-        btn_alerts.setObjectName("SecondaryBtn")
-        btn_alerts.clicked.connect(self.check_missing)
-        h_bar.addWidget(btn_alerts)
-
-        layout.addLayout(h_bar)
-
-        # Filter Controls
-        f_bar = QHBoxLayout()
-        f_bar.addWidget(QLabel("Select Date:"))
+        lbl_date = QLabel("Select Date:")
+        lbl_date.setStyleSheet("font-weight: 600; color: #1E293B;")
         self.dt_picker = QDateEdit(calendarPopup=True)
         self.dt_picker.setDate(QDate.currentDate())
-        self.dt_picker.dateChanged.connect(self.load_daily_attendance)
-        f_bar.addWidget(self.dt_picker)
+        self.dt_picker.setDisplayFormat("yyyy-MM-dd (ddd)")
+        self.dt_picker.setFixedWidth(160)
+        self.dt_picker.dateChanged.connect(self.on_date_changed)
 
-        f_bar.addWidget(QLabel("Department:"))
-        self.cmb_dept = QComboBox()
-        self.cmb_dept.addItem("All Departments", None)
-        depts = DatabaseManager.execute_query("SELECT id, name FROM departments")
-        for d in depts:
-            self.cmb_dept.addItem(d["name"], d["id"])
-        self.cmb_dept.currentIndexChanged.connect(self.load_daily_attendance)
-        f_bar.addWidget(self.cmb_dept)
-        f_bar.addStretch()
+        btn_today = QPushButton("TODAY")
+        btn_today.setObjectName("SecondaryBtn")
+        btn_today.clicked.connect(lambda: self.dt_picker.setDate(QDate.currentDate()))
 
-        btn_save_all = QPushButton("💾 Save Attendance Changes")
-        btn_save_all.setObjectName("SuccessBtn")
-        btn_save_all.clicked.connect(self.save_table_changes)
-        f_bar.addWidget(btn_save_all)
+        btn_prev = QPushButton("◀ PREVIOUS DAY")
+        btn_prev.setObjectName("SecondaryBtn")
+        btn_prev.clicked.connect(self.prev_day)
 
-        layout.addLayout(f_bar)
+        btn_next = QPushButton("NEXT DAY ▶")
+        btn_next.setObjectName("SecondaryBtn")
+        btn_next.clicked.connect(self.next_day)
 
-        # Attendance Table
+        btn_fast_fill = QPushButton("⚡ FAST FILL: ALL PRESENT")
+        btn_fast_fill.setObjectName("SecondaryBtn")
+        btn_fast_fill.clicked.connect(self.fast_fill_all_present)
+
+        self.btn_save = QPushButton("💾 SAVE ATTENDANCE")
+        self.btn_save.setObjectName("PrimaryBtn")
+        self.btn_save.clicked.connect(self.save_attendance)
+
+        btn_monthly = QPushButton("📅 VIEW MONTHLY ATTENDANCE")
+        btn_monthly.setObjectName("SecondaryBtn")
+        btn_monthly.clicked.connect(self.open_monthly_summary)
+
+        h_ctrl.addWidget(lbl_date)
+        h_ctrl.addWidget(self.dt_picker)
+        h_ctrl.addWidget(btn_today)
+        h_ctrl.addWidget(btn_prev)
+        h_ctrl.addWidget(btn_next)
+        h_ctrl.addWidget(btn_fast_fill)
+        h_ctrl.addStretch()
+        h_ctrl.addWidget(self.btn_save)
+        h_ctrl.addWidget(btn_monthly)
+
+        main_layout.addWidget(top_frame)
+
+        # ----------------------------------------------------
+        # Single Editable Table
+        # Columns:
+        # - Employee (ID & Name)
+        # - Scheduled IN
+        # - Actual IN
+        # - Scheduled OUT
+        # - Actual OUT
+        # - Late (Min)
+        # - OT (Min)
+        # - Status (Present, Late, Absent, Leave, Holiday)
+        # ----------------------------------------------------
         self.table = QTableWidget()
-        self.table.setColumnCount(11)
+        self.table.setColumnCount(8)
         self.table.setHorizontalHeaderLabels([
-            "Emp ID", "Emp No", "Full Name", "Shift", "Actual IN (HH:MM)",
-            "Actual OUT (HH:MM)", "Working Hours", "Late (Min)", "OT (Min)", "Status", "Remarks"
+            "Employee", "Scheduled IN", "Actual IN", "Scheduled OUT", "Actual OUT",
+            "Late (Min)", "OT (Min)", "Status"
         ])
-        self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.Stretch)
-        for col in [0, 1, 3, 4, 5, 6, 7, 8, 9, 10]:
-            self.table.horizontalHeader().setSectionResizeMode(col, QHeaderView.ResizeToContents)
-        layout.addWidget(self.table)
+        self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
+        self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeToContents)
+        self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeToContents)
+        self.table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeToContents)
+        self.table.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeToContents)
+        self.table.horizontalHeader().setSectionResizeMode(5, QHeaderView.ResizeToContents)
+        self.table.horizontalHeader().setSectionResizeMode(6, QHeaderView.ResizeToContents)
+        self.table.horizontalHeader().setSectionResizeMode(7, QHeaderView.ResizeToContents)
+        self.table.setAlternatingRowColors(True)
+        self.table.verticalHeader().setVisible(False)
+        self.table.cellChanged.connect(self.on_table_cell_changed)
 
-        self.load_daily_attendance()
+        main_layout.addWidget(self.table, 1)
 
-    def load_daily_attendance(self):
+    def prev_day(self):
+        cur = self.dt_picker.date()
+        self.dt_picker.setDate(cur.addDays(-1))
+
+    def next_day(self):
+        cur = self.dt_picker.date()
+        self.dt_picker.setDate(cur.addDays(1))
+
+    def on_date_changed(self):
+        self.load_attendance_for_date()
+
+    def load_attendance_for_date(self):
+        self.is_loading = True
         sel_date = self.dt_picker.date().toPython()
-        dept_id = self.cmb_dept.currentData()
-        records = AttendanceService.get_daily_attendance(sel_date, department_id=dept_id)
+        records = AttendanceService.get_daily_attendance(sel_date)
 
-        self.table.setRowCount(0)
-        for r in records:
-            row = self.table.rowCount()
-            self.table.insertRow(row)
+        self.table.setRowCount(len(records))
 
-            # Columns
-            self.table.setItem(row, 0, QTableWidgetItem(str(r["employee_id"])))
-            self.table.setItem(row, 1, QTableWidgetItem(r["employee_number"]))
-            self.table.setItem(row, 2, QTableWidgetItem(r["full_name"]))
-            self.table.setItem(row, 3, QTableWidgetItem(r["default_shift_name"] or "Day Shift"))
+        for row_idx, r in enumerate(records):
+            emp_id = r["employee_id"]
+            emp_display = f"{r['employee_number']} - {r['full_name']}"
 
-            # IN / OUT inputs
-            in_val = r["actual_in"] or ""
-            out_val = r["actual_out"] or ""
-            self.table.setItem(row, 4, QTableWidgetItem(in_val))
-            self.table.setItem(row, 5, QTableWidgetItem(out_val))
+            item_emp = QTableWidgetItem(emp_display)
+            item_emp.setFlags(item_emp.flags() & ~Qt.ItemIsEditable)
+            item_emp.setData(Qt.UserRole, emp_id)
 
-            # Computed fields
-            self.table.setItem(row, 6, QTableWidgetItem(str(r.get("working_hours", 0.0))))
-            self.table.setItem(row, 7, QTableWidgetItem(str(r.get("late_minutes", 0))))
-            self.table.setItem(row, 8, QTableWidgetItem(str(r.get("ot_minutes", 0))))
+            sched_in = r.get("scheduled_in") or r.get("default_start_time") or "08:30"
+            item_sin = QTableWidgetItem(sched_in)
+            item_sin.setFlags(item_sin.flags() & ~Qt.ItemIsEditable)
+            item_sin.setTextAlignment(Qt.AlignCenter)
 
-            # Status dropdown in table
-            cmb_st = QComboBox()
-            cmb_st.addItems(["Present", "Absent", "Half Day", "Annual Leave", "Casual Leave", "Medical Leave", "No Pay Leave", "Holiday", "Poya Day", "Public Holiday", "Weekend"])
-            cmb_st.setCurrentText(r.get("status", "Present"))
-            self.table.setCellWidget(row, 9, cmb_st)
+            act_in = r.get("actual_in") or ""
+            item_ain = QTableWidgetItem(act_in)
+            item_ain.setTextAlignment(Qt.AlignCenter)
 
-            self.table.setItem(row, 10, QTableWidgetItem(r.get("remarks") or ""))
+            sched_out = r.get("scheduled_out") or r.get("default_end_time") or "17:00"
+            item_sout = QTableWidgetItem(sched_out)
+            item_sout.setFlags(item_sout.flags() & ~Qt.ItemIsEditable)
+            item_sout.setTextAlignment(Qt.AlignCenter)
 
-    def save_table_changes(self):
-        sel_date = self.dt_picker.date().toPython()
-        saved_count = 0
-        for row in range(self.table.rowCount()):
-            emp_id = int(self.table.item(row, 0).text())
-            in_str = self.table.item(row, 4).text().strip() or None
-            out_str = self.table.item(row, 5).text().strip() or None
-            cmb_st = self.table.cellWidget(row, 9)
-            status = cmb_st.currentText() if cmb_st else "Present"
-            remarks = self.table.item(row, 10).text().strip()
+            act_out = r.get("actual_out") or ""
+            item_aout = QTableWidgetItem(act_out)
+            item_aout.setTextAlignment(Qt.AlignCenter)
 
-            AttendanceService.record_attendance(
-                employee_id=emp_id,
-                attendance_date=sel_date,
-                shift_id=1,
-                actual_in_str=in_str,
-                actual_out_str=out_str,
-                status=status,
-                remarks=remarks
-            )
-            saved_count += 1
+            late_mins = r.get("late_minutes") or 0
+            item_late = QTableWidgetItem(str(late_mins))
+            item_late.setFlags(item_late.flags() & ~Qt.ItemIsEditable)
+            item_late.setTextAlignment(Qt.AlignCenter)
 
-        QMessageBox.information(self, "Saved", f"Updated attendance for {saved_count} employees on {sel_date}.")
-        self.load_daily_attendance()
+            ot_mins = r.get("ot_minutes") or 0
+            item_ot = QTableWidgetItem(str(ot_mins))
+            item_ot.setFlags(item_ot.flags() & ~Qt.ItemIsEditable)
+            item_ot.setTextAlignment(Qt.AlignCenter)
 
-    def bulk_entry(self):
-        dlg = BulkAttendanceDialog(parent=self)
-        if dlg.exec() == QDialog.Accepted:
-            self.load_daily_attendance()
+            status = r.get("status") or "Present"
+            item_status = QTableWidgetItem(status)
+            item_status.setTextAlignment(Qt.AlignCenter)
+            self._apply_status_color(item_status, status)
 
-    def check_missing(self):
-        sel_date = self.dt_picker.date().toPython()
-        missing = AttendanceService.get_missing_attendance_alerts(sel_date, sel_date)
-        if not missing:
-            QMessageBox.information(self, "Attendance Check", "All active employees have attendance logged for this date!")
+            self.table.setItem(row_idx, 0, item_emp)
+            self.table.setItem(row_idx, 1, item_sin)
+            self.table.setItem(row_idx, 2, item_ain)
+            self.table.setItem(row_idx, 3, item_sout)
+            self.table.setItem(row_idx, 4, item_aout)
+            self.table.setItem(row_idx, 5, item_late)
+            self.table.setItem(row_idx, 6, item_ot)
+            self.table.setItem(row_idx, 7, item_status)
+
+        self.is_loading = False
+
+    def _apply_status_color(self, item: QTableWidgetItem, status: str):
+        if status == "Present":
+            item.setForeground(Qt.darkGreen)
+        elif status == "Late":
+            item.setForeground(Qt.darkYellow)
+        elif status == "Absent":
+            item.setForeground(Qt.darkRed)
+        elif status == "Leave":
+            item.setForeground(Qt.darkBlue)
         else:
-            names = ", ".join([f"{m['employee_number']} ({m['full_name']})" for m in missing])
-            QMessageBox.warning(self, "Missing Attendance", f"Missing attendance on {sel_date} for:\n\n{names}")
+            item.setForeground(Qt.gray)
+
+    def on_table_cell_changed(self, row, col):
+        if self.is_loading:
+            return
+
+        # Triggered when Actual IN (col 2), Actual OUT (col 4), or Status (col 7) is edited
+        if col in (2, 4, 7):
+            self.recalc_row(row)
+
+    def recalc_row(self, row: int):
+        sin_item = self.table.item(row, 1)
+        ain_item = self.table.item(row, 2)
+        sout_item = self.table.item(row, 3)
+        aout_item = self.table.item(row, 4)
+        status_item = self.table.item(row, 7)
+
+        sched_in = sin_item.text().strip() if sin_item else "08:30"
+        actual_in = ain_item.text().strip() if ain_item else ""
+        sched_out = sout_item.text().strip() if sout_item else "17:00"
+        actual_out = aout_item.text().strip() if aout_item else ""
+        status = status_item.text().strip() if status_item else "Present"
+
+        # If user marked Absent, reset times
+        if status == "Absent":
+            self.is_loading = True
+            self.table.item(row, 5).setText("0")
+            self.table.item(row, 6).setText("0")
+            self._apply_status_color(status_item, "Absent")
+            self.is_loading = False
+            return
+
+        late_min = 0
+        ot_min = 0
+
+        # Calculate late
+        if actual_in and sched_in:
+            try:
+                t_sched = datetime.strptime(sched_in, "%H:%M")
+                t_act = datetime.strptime(actual_in, "%H:%M")
+                diff_sec = (t_act - t_sched).total_seconds()
+                # 5 minute grace period default
+                if diff_sec > (5 * 60):
+                    late_min = int(diff_sec // 60)
+            except Exception:
+                pass
+
+        # Calculate OT
+        if actual_out and sched_out:
+            try:
+                t_sched_out = datetime.strptime(sched_out, "%H:%M")
+                t_act_out = datetime.strptime(actual_out, "%H:%M")
+                diff_sec = (t_act_out - t_sched_out).total_seconds()
+                if diff_sec > 0:
+                    ot_min = int(diff_sec // 60)
+            except Exception:
+                pass
+
+        # Update status indicator
+        new_status = status
+        if late_min > 0 and status == "Present":
+            new_status = "Late"
+        elif late_min == 0 and status == "Late":
+            new_status = "Present"
+
+        self.is_loading = True
+        self.table.item(row, 5).setText(str(late_min))
+        self.table.item(row, 6).setText(str(ot_min))
+        status_item.setText(new_status)
+        self._apply_status_color(status_item, new_status)
+        self.is_loading = False
+
+    def fast_fill_all_present(self):
+        """Quickly fill standard 08:30 to 17:00 punches for all employees."""
+        self.is_loading = True
+        for row in range(self.table.rowCount()):
+            sched_in = self.table.item(row, 1).text().strip() or "08:30"
+            sched_out = self.table.item(row, 3).text().strip() or "17:00"
+
+            self.table.item(row, 2).setText(sched_in)
+            self.table.item(row, 4).setText(sched_out)
+            self.table.item(row, 5).setText("0")
+            self.table.item(row, 6).setText("0")
+            status_item = self.table.item(row, 7)
+            status_item.setText("Present")
+            self._apply_status_color(status_item, "Present")
+        self.is_loading = False
+        QMessageBox.information(self, "Fast Fill Complete", "All employees marked Present with normal working hours. Click [SAVE ATTENDANCE] to save.")
+
+    def save_attendance(self):
+        sel_date = self.dt_picker.date().toPython()
+        records = []
+
+        for row in range(self.table.rowCount()):
+            emp_id = self.table.item(row, 0).data(Qt.UserRole)
+            sched_in = self.table.item(row, 1).text().strip()
+            actual_in = self.table.item(row, 2).text().strip() or None
+            sched_out = self.table.item(row, 3).text().strip()
+            actual_out = self.table.item(row, 4).text().strip() or None
+            late_min = int(self.table.item(row, 5).text().strip() or 0)
+            ot_min = int(self.table.item(row, 6).text().strip() or 0)
+            status = self.table.item(row, 7).text().strip()
+
+            records.append({
+                "employee_id": emp_id,
+                "attendance_date": sel_date,
+                "scheduled_in": sched_in,
+                "actual_in": actual_in,
+                "scheduled_out": sched_out,
+                "actual_out": actual_out,
+                "late_minutes": late_min,
+                "ot_minutes": ot_min,
+                "status": status,
+                "remarks": "Desktop entry"
+            })
+
+        try:
+            AttendanceService.bulk_record_attendance(records)
+            QMessageBox.information(self, "Saved", f"Attendance for {len(records)} employees successfully saved!")
+        except Exception as e:
+            QMessageBox.critical(self, "Error", f"Failed to save attendance:\n{str(e)}")
+
+    def open_monthly_summary(self):
+        dlg = MonthlyAttendanceDialog(parent=self)
+        dlg.exec()

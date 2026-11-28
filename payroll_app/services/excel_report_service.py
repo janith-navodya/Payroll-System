@@ -398,3 +398,30 @@ class ExcelReportService:
                 if cell.row > 2 and len(val) > max_len:
                     max_len = len(val)
             ws.column_dimensions[col_letter].width = max(max_len + 3, 11)
+
+    @classmethod
+    def export_monthly_salary_sheet(cls, period_id: int, target_path: Optional[str] = None) -> Path:
+        """Export single-sheet or clean final monthly salary sheet to given target path."""
+        # Find run_id for period_id, or create if needed
+        runs = DatabaseManager.execute_query("SELECT id FROM payroll_runs WHERE period_id = ? ORDER BY id DESC LIMIT 1", (period_id,))
+        if runs:
+            run_id = runs[0]["id"]
+            wb_path = cls.generate_full_payroll_workbook(run_id)
+            if target_path and str(wb_path) != str(target_path):
+                import shutil
+                shutil.copyfile(wb_path, target_path)
+                return Path(target_path)
+            return wb_path
+        else:
+            # Generate workbook from period_id directly
+            from .payroll_service import PayrollService
+            PayrollService.process_payroll(period_id)
+            runs = DatabaseManager.execute_query("SELECT id FROM payroll_runs WHERE period_id = ? ORDER BY id DESC LIMIT 1", (period_id,))
+            run_id = runs[0]["id"]
+            wb_path = cls.generate_full_payroll_workbook(run_id)
+            if target_path and str(wb_path) != str(target_path):
+                import shutil
+                shutil.copyfile(wb_path, target_path)
+                return Path(target_path)
+            return wb_path
+

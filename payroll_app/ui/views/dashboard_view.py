@@ -1,8 +1,9 @@
 """
-Dashboard View.
-Displays all enterprise KPIs, financial metrics, and operational alerts.
+Clean and Simple Dashboard View for Sri Lankan Payroll Management System.
+Designed for non-technical office staff managing 20-25 employees.
 """
 
+from datetime import date
 from decimal import Decimal
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QGridLayout, QLabel, QPushButton,
@@ -15,202 +16,294 @@ from ...database.connection import DatabaseManager
 
 class DashboardView(QWidget):
     navigate_to_page = Signal(int)
+    request_add_employee = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.init_ui()
+        self.refresh_data()
 
     def init_ui(self):
         main_layout = QVBoxLayout(self)
-        main_layout.setContentsMargins(20, 20, 20, 20)
-        main_layout.setSpacing(16)
+        main_layout.setContentsMargins(24, 24, 24, 24)
+        main_layout.setSpacing(20)
 
-        # Scroll Area for responsive display
+        # Scroll Area for responsiveness on all resolutions
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setStyleSheet("background: transparent;")
 
         container = QWidget()
         self.content_layout = QVBoxLayout(container)
-        self.content_layout.setSpacing(16)
+        self.content_layout.setContentsMargins(0, 0, 0, 0)
+        self.content_layout.setSpacing(20)
 
-        # Header Title Area
-        header_box = QHBoxLayout()
-        v_title = QVBoxLayout()
-        lbl_title = QLabel("Executive Dashboard")
-        lbl_title.setStyleSheet("font-size: 20px; font-weight: 700; color: #1B365D;")
-        lbl_sub = QLabel("Sri Lankan Payroll, HR & Statutory Contributions Overview")
-        lbl_sub.setStyleSheet("font-size: 12px; color: #64748B;")
-        v_title.addWidget(lbl_title)
-        v_title.addWidget(lbl_sub)
-        header_box.addLayout(v_title)
-        header_box.addStretch()
+        # ----------------------------------------------------
+        # TOP HEADER: System Title & Current Payroll Period
+        # ----------------------------------------------------
+        header_card = QFrame()
+        header_card.setObjectName("CardWidget")
+        header_layout = QHBoxLayout(header_card)
+        header_layout.setContentsMargins(20, 16, 20, 16)
 
-        btn_refresh = QPushButton("↻ Refresh Dashboard")
+        v_head = QVBoxLayout()
+        v_head.setSpacing(4)
+        lbl_app = QLabel("PAYROLL MANAGEMENT SYSTEM")
+        lbl_app.setObjectName("MainPageTitle")
+
+        self.lbl_period = QLabel("Current Payroll Period: Loading...")
+        self.lbl_period.setObjectName("HeaderSubtitle")
+        self.lbl_period.setStyleSheet("font-size: 13.5px; font-weight: 600; color: #2563EB;")
+
+        v_head.addWidget(lbl_app)
+        v_head.addWidget(self.lbl_period)
+        header_layout.addLayout(v_head)
+        header_layout.addStretch()
+
+        btn_refresh = QPushButton("↻ Refresh")
         btn_refresh.setObjectName("SecondaryBtn")
+        btn_refresh.setFixedWidth(110)
         btn_refresh.clicked.connect(self.refresh_data)
-        header_box.addWidget(btn_refresh)
+        header_layout.addWidget(btn_refresh)
 
-        self.content_layout.addLayout(header_box)
+        self.content_layout.addWidget(header_card)
 
-        # 1. Primary Employee Stat Cards Grid
-        self.grid_kpis = QGridLayout()
-        self.grid_kpis.setSpacing(12)
-        self.content_layout.addLayout(self.grid_kpis)
+        # ----------------------------------------------------
+        # 4 SUMMARY CARDS
+        # 1. Total Employees
+        # 2. Today's Present Employees
+        # 3. Current Month Basic Salary
+        # 4. Estimated Net Salary
+        # ----------------------------------------------------
+        cards_layout = QHBoxLayout()
+        cards_layout.setSpacing(16)
 
-        # 2. Financial & Payroll Summary Grid
-        lbl_fin = QLabel("Latest Payroll Financial Metrics")
-        lbl_fin.setStyleSheet("font-size: 15px; font-weight: 700; color: #1B365D; margin-top: 10px;")
-        self.content_layout.addWidget(lbl_fin)
+        self.card_total_emp, self.val_total_emp, self.sub_total_emp = self._create_card("TOTAL EMPLOYEES", "0", "Active staff")
+        self.card_present, self.val_present, self.sub_present = self._create_card("TODAY'S PRESENT", "0", "Punched in today")
+        self.card_basic, self.val_basic, self.sub_basic = self._create_card("MONTH BASIC SALARY", "Rs. 0.00", "Total active payroll")
+        self.card_net, self.val_net, self.sub_net = self._create_card("ESTIMATED NET SALARY", "Rs. 0.00", "Payable this period")
 
-        self.grid_financials = QGridLayout()
-        self.grid_financials.setSpacing(12)
-        self.content_layout.addLayout(self.grid_financials)
+        cards_layout.addWidget(self.card_total_emp)
+        cards_layout.addWidget(self.card_present)
+        cards_layout.addWidget(self.card_basic)
+        cards_layout.addWidget(self.card_net)
+        self.content_layout.addLayout(cards_layout)
 
-        # 3. Operational Alerts Section
-        lbl_alerts = QLabel("Operational Alerts & Compliance Deadlines")
-        lbl_alerts.setStyleSheet("font-size: 15px; font-weight: 700; color: #1B365D; margin-top: 10px;")
-        self.content_layout.addWidget(lbl_alerts)
+        # ----------------------------------------------------
+        # QUICK ACTIONS
+        # - Add Employee
+        # - Mark Attendance
+        # - Calculate Salary
+        # - Export Salary Sheet
+        # ----------------------------------------------------
+        quick_card = QFrame()
+        quick_card.setObjectName("CardWidget")
+        v_quick = QVBoxLayout(quick_card)
+        v_quick.setContentsMargins(20, 16, 20, 16)
+        v_quick.setSpacing(12)
 
-        self.alerts_table = QTableWidget()
-        self.alerts_table.setColumnCount(4)
-        self.alerts_table.setHorizontalHeaderLabels(["Severity", "Alert Category", "Description", "Action Required"])
-        self.alerts_table.horizontalHeader().setSectionResizeMode(2, QHeaderView.Stretch)
-        self.alerts_table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
-        self.alerts_table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeToContents)
-        self.alerts_table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeToContents)
-        self.alerts_table.setMinimumHeight(180)
-        self.content_layout.addWidget(self.alerts_table)
+        lbl_quick = QLabel("QUICK ACTIONS")
+        lbl_quick.setObjectName("SubSectionTitle")
+        v_quick.addWidget(lbl_quick)
+
+        actions_layout = QHBoxLayout()
+        actions_layout.setSpacing(12)
+
+        btn_add_emp = QPushButton("+ Add Employee")
+        btn_add_emp.setObjectName("PrimaryBtn")
+        btn_add_emp.setFixedHeight(40)
+        btn_add_emp.clicked.connect(self._on_add_employee_clicked)
+
+        btn_attendance = QPushButton("📅 Mark Attendance")
+        btn_attendance.setObjectName("SecondaryBtn")
+        btn_attendance.setFixedHeight(40)
+        btn_attendance.clicked.connect(lambda: self.navigate_to_page.emit(2))
+
+        btn_salary = QPushButton("🧮 Calculate Salary")
+        btn_salary.setObjectName("SecondaryBtn")
+        btn_salary.setFixedHeight(40)
+        btn_salary.clicked.connect(lambda: self.navigate_to_page.emit(3))
+
+        btn_export = QPushButton("📊 Export Salary Sheet")
+        btn_export.setObjectName("SecondaryBtn")
+        btn_export.setFixedHeight(40)
+        btn_export.clicked.connect(lambda: self.navigate_to_page.emit(4))
+
+        actions_layout.addWidget(btn_add_emp)
+        actions_layout.addWidget(btn_attendance)
+        actions_layout.addWidget(btn_salary)
+        actions_layout.addWidget(btn_export)
+        v_quick.addLayout(actions_layout)
+        self.content_layout.addWidget(quick_card)
+
+        # ----------------------------------------------------
+        # RECENT ACTIVITIES
+        # - Recently added employees
+        # - Recently updated attendance
+        # - Latest payroll calculations
+        # ----------------------------------------------------
+        recent_card = QFrame()
+        recent_card.setObjectName("CardWidget")
+        v_recent = QVBoxLayout(recent_card)
+        v_recent.setContentsMargins(20, 16, 20, 16)
+        v_recent.setSpacing(12)
+
+        lbl_recent = QLabel("RECENT ACTIVITIES")
+        lbl_recent.setObjectName("SubSectionTitle")
+        v_recent.addWidget(lbl_recent)
+
+        self.table_recent = QTableWidget()
+        self.table_recent.setColumnCount(4)
+        self.table_recent.setHorizontalHeaderLabels(["Activity Type", "Details", "Date / Time", "Status"])
+        self.table_recent.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
+        self.table_recent.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
+        self.table_recent.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeToContents)
+        self.table_recent.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeToContents)
+        self.table_recent.setAlternatingRowColors(True)
+        self.table_recent.verticalHeader().setVisible(False)
+        self.table_recent.setSelectionBehavior(QTableWidget.SelectRows)
+        self.table_recent.setMinimumHeight(240)
+        v_recent.addWidget(self.table_recent)
+
+        self.content_layout.addWidget(recent_card)
+        self.content_layout.addStretch()
 
         scroll.setWidget(container)
         main_layout.addWidget(scroll)
 
-        self.refresh_data()
-
-    def _create_kpi_card(self, label: str, value: str, color_accent: str = "#1B365D") -> QFrame:
+    def _create_card(self, title: str, value: str, subtext: str):
         card = QFrame()
         card.setObjectName("KpiCard")
-        card.setStyleSheet(f"#KpiCard {{ border-left: 4px solid {color_accent}; }}")
-        v = QVBoxLayout(card)
-        v.setContentsMargins(14, 12, 14, 12)
-        v.setSpacing(4)
+        v_layout = QVBoxLayout(card)
+        v_layout.setContentsMargins(18, 16, 18, 16)
+        v_layout.setSpacing(4)
 
-        lbl_l = QLabel(label)
-        lbl_l.setObjectName("KpiLabel")
+        lbl_t = QLabel(title)
+        lbl_t.setObjectName("KpiLabel")
+
         lbl_v = QLabel(value)
         lbl_v.setObjectName("KpiValue")
-        lbl_v.setStyleSheet(f"color: {color_accent};")
 
-        v.addWidget(lbl_l)
-        v.addWidget(lbl_v)
-        return card
+        lbl_s = QLabel(subtext)
+        lbl_s.setObjectName("KpiSubtext")
+
+        v_layout.addWidget(lbl_t)
+        v_layout.addWidget(lbl_v)
+        v_layout.addWidget(lbl_s)
+        return card, lbl_v, lbl_s
+
+    def _on_add_employee_clicked(self):
+        self.navigate_to_page.emit(1)
+        self.request_add_employee.emit()
 
     def refresh_data(self):
-        """Query DB and update dashboard statistics."""
-        # 1. Employee Counts
-        emp_counts = DatabaseManager.execute_query(
-            """
-            SELECT
-                COUNT(*) as total,
-                COUNT(CASE WHEN employment_status = 'Active' THEN 1 END) as active,
-                COUNT(CASE WHEN employment_status != 'Active' THEN 1 END) as inactive,
-                COUNT(CASE WHEN epf_member_number IS NULL OR epf_member_number = '' THEN 1 END) as missing_epf
-            FROM employees
-            """
-        )[0]
+        today = date.today()
 
-        # Clear existing KPI cards
-        while self.grid_kpis.count():
-            item = self.grid_kpis.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
-
-        self.grid_kpis.addWidget(self._create_kpi_card("Total Employees", str(emp_counts["total"]), "#1B365D"), 0, 0)
-        self.grid_kpis.addWidget(self._create_kpi_card("Active Workforce", str(emp_counts["active"]), "#10B981"), 0, 1)
-        self.grid_kpis.addWidget(self._create_kpi_card("Inactive / Terminated", str(emp_counts["inactive"]), "#64748B"), 0, 2)
-
-        # Current Period
-        cur_period = DatabaseManager.execute_query("SELECT * FROM payroll_periods ORDER BY id DESC LIMIT 1")
-        period_name = cur_period[0]["name"] if cur_period else "No Period Created"
-        self.grid_kpis.addWidget(self._create_kpi_card("Active Payroll Period", period_name, "#2E75B6"), 0, 3)
-
-        # 2. Latest Payroll Financials
-        latest_run = DatabaseManager.execute_query("SELECT * FROM payroll_runs ORDER BY id DESC LIMIT 1")
-        while self.grid_financials.count():
-            item = self.grid_financials.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
-
-        if latest_run:
-            r = latest_run[0]
-            self.grid_financials.addWidget(self._create_kpi_card("Total Basic Salary", format_currency(r["total_basic"]), "#1B365D"), 0, 0)
-            self.grid_financials.addWidget(self._create_kpi_card("Total Overtime Amount", format_currency(r["total_ot"]), "#0D9488"), 0, 1)
-            self.grid_financials.addWidget(self._create_kpi_card("Total Late Deductions", format_currency(r["total_late_deductions"]), "#EF4444"), 0, 2)
-            self.grid_financials.addWidget(self._create_kpi_card("Total Bonuses & Allowances", format_currency(r["total_bonuses"] + r["total_allowances"]), "#2E75B6"), 0, 3)
-
-            self.grid_financials.addWidget(self._create_kpi_card("Total Employee Deductions", format_currency(r["total_employee_deductions"]), "#F59E0B"), 1, 0)
-            self.grid_financials.addWidget(self._create_kpi_card("Total Net Salary Payable", format_currency(r["total_net"]), "#10B981"), 1, 1)
-            self.grid_financials.addWidget(self._create_kpi_card("EPF Employee (8%)", format_currency(r["total_epf_employee"]), "#1B365D"), 1, 2)
-            self.grid_financials.addWidget(self._create_kpi_card("EPF Employer (12%)", format_currency(r["total_epf_employer"]), "#1B365D"), 1, 3)
-
-            self.grid_financials.addWidget(self._create_kpi_card("ETF Employer (3%)", format_currency(r["total_etf_employer"]), "#0D9488"), 2, 0)
-            self.grid_financials.addWidget(self._create_kpi_card("Total Employer Statutory Cost", format_currency(r["total_employer_statutory"]), "#2E75B6"), 2, 1)
-            self.grid_financials.addWidget(self._create_kpi_card("Total Company Payroll Cost", format_currency(r["total_employer_cost"]), "#1B365D"), 2, 2)
-            self.grid_financials.addWidget(self._create_kpi_card("Payroll Status", r["status"].upper(), "#10B981" if r["is_locked"] else "#F59E0B"), 2, 3)
+        # 1. Period info
+        period_rows = DatabaseManager.execute_query(
+            "SELECT * FROM payroll_periods ORDER BY id DESC LIMIT 1"
+        )
+        if period_rows:
+            p = period_rows[0]
+            self.lbl_period.setText(f"Current Payroll Period:  {p['start_date']}  to  {p['end_date']}  ({p['name']})")
         else:
-            self.grid_financials.addWidget(self._create_kpi_card("Payroll Run", "No Run Computed Yet", "#64748B"), 0, 0)
+            # Current calendar month as default display
+            start_m = today.replace(day=1)
+            self.lbl_period.setText(f"Current Payroll Period:  {start_m.isoformat()}  to  {today.isoformat()}")
 
-        # 3. Operational Alerts
-        self.alerts_table.setRowCount(0)
-        alerts = []
+        # 2. Total active employees
+        emp_rows = DatabaseManager.execute_query(
+            "SELECT COUNT(*) as cnt, COALESCE(SUM(basic_salary), 0) as total_basic FROM employees WHERE employment_status = 'Active'"
+        )
+        total_emp = emp_rows[0]["cnt"] if emp_rows else 0
+        total_basic = Decimal(str(emp_rows[0]["total_basic"])) if emp_rows else Decimal("0.00")
 
-        # Check missing EPF numbers
-        if emp_counts["missing_epf"] > 0:
-            alerts.append(("WARNING", "Statutory Compliance", f"{emp_counts['missing_epf']} employee(s) missing EPF member numbers", "Update EPF numbers in Employee Management"))
+        self.val_total_emp.setText(str(total_emp))
+        self.sub_total_emp.setText(f"{total_emp} active employees")
+        self.val_basic.setText(format_currency(total_basic))
 
-        # Check pending leave approvals
-        pending_leaves = DatabaseManager.execute_query("SELECT COUNT(*) as c FROM leave_applications WHERE status = 'Pending'")[0]["c"]
-        if pending_leaves > 0:
-            alerts.append(("INFO", "Leave Management", f"{pending_leaves} pending leave application(s) awaiting approval", "Review and approve in Leave Management"))
+        # 3. Today's attendance
+        att_rows = DatabaseManager.execute_query(
+            "SELECT COUNT(*) as present_cnt FROM attendance WHERE attendance_date = ? AND attendance_status IN ('Present', 'Late')",
+            (today.isoformat(),)
+        )
+        present_cnt = att_rows[0]["present_cnt"] if att_rows else 0
+        self.val_present.setText(f"{present_cnt} / {total_emp}")
+        self.sub_present.setText("Active employees present")
 
-        # Check outstanding employee loans
-        active_loans = DatabaseManager.execute_query("SELECT COUNT(*) as c, SUM(outstanding_balance) as b FROM employee_loans WHERE status = 'Active'")[0]
-        if active_loans["c"] > 0:
-            alerts.append(("INFO", "Loan Management", f"{active_loans['c']} active loans outstanding ({format_currency(active_loans['b'])})", "Auto-deductions active on payroll runs"))
+        # 4. Estimated / Last Finalized Net Salary
+        last_payroll = DatabaseManager.execute_query(
+            "SELECT total_net FROM payroll_runs ORDER BY id DESC LIMIT 1"
+        )
+        if last_payroll and last_payroll[0]["total_net"] > 0:
+            total_net = Decimal(str(last_payroll[0]["total_net"]))
+            self.val_net.setText(format_currency(total_net))
+            self.sub_net.setText("From latest payroll run")
+        else:
+            # Estimate: Basic minus approx 8% EPF
+            est_net = total_basic * Decimal("0.92")
+            self.val_net.setText(format_currency(est_net))
+            self.sub_net.setText("Estimated from basic salaries")
 
-        # Check unpaid bank salaries
-        unpaid_salaries = DatabaseManager.execute_query("SELECT COUNT(*) as c FROM bank_payments WHERE payment_status = 'Unpaid'")[0]["c"]
-        if unpaid_salaries > 0:
-            alerts.append(("CRITICAL", "Bank Payment", f"{unpaid_salaries} finalized salaries pending bank disbursement", "Export bank schedule and disburse"))
+        # 5. Recent Activities
+        self._load_recent_activities(today)
 
-        # Check employees approaching 5-year gratuity milestone
-        gratuity_milestones = DatabaseManager.execute_query(
-            """
-            SELECT COUNT(*) as c FROM employees
-            WHERE employment_status = 'Active'
-              AND (julianday('now') - julianday(date_joined)) >= (5 * 365.25)
-            """
-        )[0]["c"]
-        if gratuity_milestones > 0:
-            alerts.append(("INFO", "Statutory Gratuity", f"{gratuity_milestones} active employee(s) eligible for statutory gratuity (>= 5 years service)", "Payment of Gratuity Act No. 12 of 1983 applicable"))
+    def _load_recent_activities(self, today: date):
+        activities = []
 
-        # Statutory deadline (EPF/ETF due by last working day of subsequent month)
-        alerts.append(("IMPORTANT", "Statutory Remittance", "EPF & ETF monthly returns must be remitted before the final working day of each calendar month", "Generate Sheet 7 & 8 in Reports"))
+        # Latest employees added
+        recent_emps = DatabaseManager.execute_query(
+            "SELECT employee_number, full_name, date_joined FROM employees ORDER BY id DESC LIMIT 3"
+        )
+        for emp in recent_emps:
+            activities.append((
+                "Employee Added",
+                f"{emp['employee_number']} - {emp['full_name']}",
+                emp['date_joined'] or "Recent",
+                "Active"
+            ))
 
-        for sev, cat, desc, act in alerts:
-            row = self.alerts_table.rowCount()
-            self.alerts_table.insertRow(row)
+        # Latest attendance entry date
+        recent_att = DatabaseManager.execute_query(
+            "SELECT attendance_date, COUNT(*) as cnt FROM attendance GROUP BY attendance_date ORDER BY attendance_date DESC LIMIT 2"
+        )
+        for att in recent_att:
+            activities.append((
+                "Attendance Updated",
+                f"Recorded punches for {att['cnt']} staff members",
+                att['attendance_date'],
+                "Logged"
+            ))
 
-            lbl_sev = QLabel(sev)
-            if sev in ["CRITICAL", "DANGER"]:
-                lbl_sev.setObjectName("BadgeDanger")
-            elif sev in ["WARNING", "IMPORTANT"]:
-                lbl_sev.setObjectName("BadgeWarning")
-            else:
-                lbl_sev.setObjectName("BadgeSuccess")
-            lbl_sev.setAlignment(Qt.AlignCenter)
+        # Latest payroll calculations
+        recent_payrolls = DatabaseManager.execute_query(
+            "SELECT p.name, r.status, r.run_date FROM payroll_runs r JOIN payroll_periods p ON r.period_id = p.id ORDER BY r.id DESC LIMIT 2"
+        )
+        for p in recent_payrolls:
+            activities.append((
+                "Payroll Run",
+                f"Period: {p['name']}",
+                p['run_date'] or "Current",
+                p['status']
+            ))
 
-            self.alerts_table.setCellWidget(row, 0, lbl_sev)
-            self.alerts_table.setItem(row, 1, QTableWidgetItem(cat))
-            self.alerts_table.setItem(row, 2, QTableWidgetItem(desc))
-            self.alerts_table.setItem(row, 3, QTableWidgetItem(act))
+        self.table_recent.setRowCount(len(activities))
+        for row_idx, act in enumerate(activities):
+            item0 = QTableWidgetItem(act[0])
+            item0.setTextAlignment(Qt.AlignCenter)
+            item1 = QTableWidgetItem(act[1])
+            item2 = QTableWidgetItem(act[2])
+            item2.setTextAlignment(Qt.AlignCenter)
+            item3 = QTableWidgetItem(act[3])
+            item3.setTextAlignment(Qt.AlignCenter)
+
+            if act[3] in ("Finalized", "Active", "Logged"):
+                item3.setForeground(Qt.darkGreen)
+            elif act[3] == "Draft":
+                item3.setForeground(Qt.darkYellow)
+
+            self.table_recent.setItem(row_idx, 0, item0)
+            self.table_recent.setItem(row_idx, 1, item1)
+            self.table_recent.setItem(row_idx, 2, item2)
+            self.table_recent.setItem(row_idx, 3, item3)

@@ -100,6 +100,11 @@ class UserSession:
         return cls._current_user
 
     @classmethod
+    def get_current_user(cls) -> Optional[Dict[str, Any]]:
+        return cls._current_user
+
+
+    @classmethod
     def clear(cls):
         cls._current_user = None
 

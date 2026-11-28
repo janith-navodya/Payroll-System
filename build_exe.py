@@ -12,14 +12,14 @@ import subprocess
 from pathlib import Path
 
 def build():
-    print("Starting PyInstaller build for SriLankanPayroll.exe...")
+    print("Starting PyInstaller build for PayrollManagement.exe...")
     icon_path = Path("resources") / "icons" / "app_icon.ico"
     main_script = Path("payroll_app") / "main.py"
 
     cmd = [
         sys.executable,
         "-m", "PyInstaller",
-        "--name=SriLankanPayroll",
+        "--name=PayrollManagement",
         "--onedir",
         "--windowed",
         f"--icon={icon_path}",
@@ -46,7 +46,7 @@ def build():
     print(f"Running command: {' '.join(cmd)}")
     result = subprocess.run(cmd)
     if result.returncode == 0:
-        exe_path = Path("dist") / "SriLankanPayroll" / "SriLankanPayroll.exe"
+        exe_path = Path("dist") / "PayrollManagement" / "PayrollManagement.exe"
         print(f"[SUCCESS] Standalone Windows EXE built at: {exe_path.resolve()}")
     else:
         print("[ERROR] PyInstaller build failed.")

@@ -1,170 +1,483 @@
 """
-Reports and Analytics View.
-Generates comprehensive Excel workbooks (11 Sheets per Part 21) and summaries:
-- Master 11-Sheet Payroll Workbook
-- EPF Monthly Return (Form C format)
-- ETF Monthly Remittance Schedule
-- APIT Inland Revenue Tax Summary
-- Employer Cost and Attendance Analysis
+Simple and Practical Reports Section for Sri Lankan Payroll Management System.
+Combines all reports into ONE simple page with 7 clear options, instant preview,
+and one-click Excel and PDF export.
 """
 
 import os
+from decimal import Decimal
+from pathlib import Path
+from datetime import date
+from typing import Optional
+
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QComboBox,
     QTableWidget, QTableWidgetItem, QHeaderView, QMessageBox, QFrame,
-    QGridLayout, QFileDialog
+    QFileDialog, QRadioButton, QButtonGroup, QScrollArea
 )
 from PySide6.QtCore import Qt
-from ...core.config import REPORTS_DIR, format_currency
+from ...core.config import REPORTS_DIR, PAYSLIPS_DIR, format_currency
 from ...database.connection import DatabaseManager
 from ...services.excel_report_service import ExcelReportService
+from ...services.pdf_report_service import PdfReportService
 
 
 class ReportsView(QWidget):
+    """
+    Unified 7-in-1 Reports Section.
+    """
+    REPORT_OPTIONS = [
+        ("1. Final Monthly Salary Excel", "Complete institution salary sheet with Basic, OT, Allowances, Deductions, EPF, ETF & Net Salary"),
+        ("2. Attendance Report", "Monthly attendance breakdown: Days Present, Absent, Late minutes, and Overtime hours"),
+        ("3. Individual Employee Salary History", "Historical salary breakdown and net pay record for a specific employee"),
+        ("4. Overtime Report", "Detailed overtime hours, rates, and amounts for the selected period"),
+        ("5. Late Deduction Report", "Late minutes, deduction rates, and amounts for the selected period"),
+        ("6. EPF / ETF Summary", "Statutory contributions return (EPF 8%, EPF 12%, ETF 3%) with member numbers"),
+        ("7. Individual Payslip PDF", "Professional printable Sri Lankan payslip with bilingual headers & signature blocks")
+    ]
+
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.selected_report_idx = 0
         self.init_ui()
+        self.load_periods_and_employees()
 
     def init_ui(self):
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(20, 20, 20, 20)
-        layout.setSpacing(14)
+        main_layout = QVBoxLayout(self)
+        main_layout.setContentsMargins(24, 24, 24, 24)
+        main_layout.setSpacing(16)
 
-        # Header Title
-        h_bar = QHBoxLayout()
-        v_title = QVBoxLayout()
-        lbl_title = QLabel("Reports & Analytics")
-        lbl_title.setStyleSheet("font-size: 20px; font-weight: 700; color: #1B365D;")
-        lbl_sub = QLabel("11-Sheet OpenPyXL Master Payroll Excel workbook, statutory returns and cost analytics")
-        lbl_sub.setStyleSheet("font-size: 12px; color: #64748B;")
-        v_title.addWidget(lbl_title)
-        v_title.addWidget(lbl_sub)
-        h_bar.addLayout(v_title)
-        h_bar.addStretch()
+        # Title
+        lbl_head = QLabel("REPORTS & STATUTORY EXPORTS")
+        lbl_head.setObjectName("MainPageTitle")
+        main_layout.addWidget(lbl_head)
 
-        btn_master_excel = QPushButton("📊 Export Master 11-Sheet Excel Workbook")
-        btn_master_excel.setStyleSheet("background-color: #10B981; font-size: 13px; padding: 9px 20px; font-weight: 700;")
-        btn_master_excel.clicked.connect(self.export_master_excel)
-        h_bar.addWidget(btn_master_excel)
+        # ----------------------------------------------------
+        # TOP CONTROLS: Period + Employee Filter
+        # ----------------------------------------------------
+        top_frame = QFrame()
+        top_frame.setObjectName("CardWidget")
+        h_top = QHBoxLayout(top_frame)
+        h_top.setContentsMargins(16, 12, 16, 12)
+        h_top.setSpacing(14)
 
-        btn_folder = QPushButton("📁 Reports Folder")
+        lbl_p = QLabel("Payroll Period:")
+        lbl_p.setStyleSheet("font-weight: 600; color: #1E293B;")
+        self.cmb_periods = QComboBox()
+        self.cmb_periods.setMinimumWidth(260)
+        self.cmb_periods.currentIndexChanged.connect(self.on_filter_changed)
+
+        lbl_e = QLabel("Employee (for Individual reports):")
+        lbl_e.setStyleSheet("font-weight: 600; color: #1E293B;")
+        self.cmb_employees = QComboBox()
+        self.cmb_employees.setMinimumWidth(220)
+        self.cmb_employees.currentIndexChanged.connect(self.on_filter_changed)
+
+        h_top.addWidget(lbl_p)
+        h_top.addWidget(self.cmb_periods)
+        h_top.addWidget(lbl_e)
+        h_top.addWidget(self.cmb_employees)
+        h_top.addStretch()
+
+        btn_folder = QPushButton("📁 Open Folder")
         btn_folder.setObjectName("SecondaryBtn")
-        btn_folder.clicked.connect(self.open_folder)
-        h_bar.addWidget(btn_folder)
+        btn_folder.clicked.connect(self.open_reports_folder)
+        h_top.addWidget(btn_folder)
 
-        layout.addLayout(h_bar)
+        main_layout.addWidget(top_frame)
 
-        # Period Filter
-        f_bar = QHBoxLayout()
-        f_bar.addWidget(QLabel("Select Payroll Run for Reporting:"))
-        self.cmb_runs = QComboBox()
-        self.cmb_runs.currentIndexChanged.connect(self.load_report_preview)
-        f_bar.addWidget(self.cmb_runs, 2)
-        f_bar.addStretch()
-        layout.addLayout(f_bar)
+        # ----------------------------------------------------
+        # MIDDLE AREA: Left 7 Report Options | Right Data Preview Table
+        # ----------------------------------------------------
+        h_middle = QHBoxLayout()
+        h_middle.setSpacing(16)
 
-        # Sheets Description Banner
-        banner = QFrame()
-        banner.setObjectName("CardWidget")
-        v_b = QVBoxLayout(banner)
-        lbl_b_title = QLabel("Workbook Structure (11 Professional Sheets):")
-        lbl_b_title.setStyleSheet("font-weight: 700; color: #1B365D; font-size: 13px;")
-        v_b.addWidget(lbl_b_title)
+        # Left: 7 Report Selection Cards
+        opt_frame = QFrame()
+        opt_frame.setObjectName("CardWidget")
+        opt_frame.setFixedWidth(340)
+        v_opt = QVBoxLayout(opt_frame)
+        v_opt.setContentsMargins(14, 14, 14, 14)
+        v_opt.setSpacing(8)
 
-        grid_s = QGridLayout()
-        sheets_info = [
-            ("Sheet 1: Final Salary Sheet", "All 28 columns with formulas, gross, net & signatures"),
-            ("Sheet 2: Attendance Details", "Daily individual punch records, hours & status"),
-            ("Sheet 3: Attendance Summary", "Present, absent, leave, late & OT totals"),
-            ("Sheet 4: Deductions", "Categorized employee deductions breakdown"),
-            ("Sheet 5: Bonuses & Allowances", "Attendance bonus, allowances & incentives"),
-            ("Sheet 6: Loans & Advances", "Instalments, repayments & outstanding balances"),
-            ("Sheet 7: EPF Summary", "Employee 8%, Employer 12%, Total 20% Return"),
-            ("Sheet 8: ETF Summary", "Employer 3% remittance schedule & 0% employee"),
-            ("Sheet 9: APIT Summary", "Taxable earnings, progressive slabs & tax"),
-            ("Sheet 10: Employer Cost", "Gross pay, statutory contributions & total cost"),
-            ("Sheet 11: Statutory Calendar Split", "Calendar-month allocation for custom periods"),
-        ]
-        for idx, (title, desc) in enumerate(sheets_info):
-            lbl_st = QLabel(f"<b>{title}:</b> {desc}")
-            lbl_st.setStyleSheet("font-size: 11.5px; color: #475569;")
-            grid_s.addWidget(lbl_st, idx // 2, idx % 2)
-        v_b.addLayout(grid_s)
-        layout.addWidget(banner)
+        lbl_opt_title = QLabel("SELECT REPORT")
+        lbl_opt_title.setObjectName("SubSectionTitle")
+        v_opt.addWidget(lbl_opt_title)
 
-        # Preview Table
-        lbl_prev = QLabel("Run Financial Metrics Preview")
-        lbl_prev.setStyleSheet("font-size: 14px; font-weight: 700; color: #1B365D; margin-top: 8px;")
-        layout.addWidget(lbl_prev)
+        self.btn_group = QButtonGroup(self)
+        for idx, (title, desc) in enumerate(self.REPORT_OPTIONS):
+            r_card = QFrame()
+            r_card.setStyleSheet("QFrame { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 6px; }")
+            v_rc = QVBoxLayout(r_card)
+            v_rc.setContentsMargins(8, 6, 8, 6)
+            v_rc.setSpacing(2)
+
+            rb = QRadioButton(title)
+            rb.setStyleSheet("font-weight: 600; font-size: 13px; color: #1E293B;")
+            if idx == 0:
+                rb.setChecked(True)
+            self.btn_group.addButton(rb, idx)
+
+            lbl_d = QLabel(desc)
+            lbl_d.setStyleSheet("font-size: 11px; color: #64748B; margin-left: 20px;")
+            lbl_d.setWordWrap(True)
+
+            v_rc.addWidget(rb)
+            v_rc.addWidget(lbl_d)
+            v_opt.addWidget(r_card)
+
+        self.btn_group.idClicked.connect(self.on_report_selected)
+        v_opt.addStretch()
+        h_middle.addWidget(opt_frame)
+
+        # Right: Live Preview Table
+        right_frame = QFrame()
+        right_frame.setObjectName("CardWidget")
+        v_right = QVBoxLayout(right_frame)
+        v_right.setContentsMargins(14, 14, 14, 14)
+        v_right.setSpacing(10)
+
+        self.lbl_preview_title = QLabel("Report Preview")
+        self.lbl_preview_title.setObjectName("SubSectionTitle")
+        v_right.addWidget(self.lbl_preview_title)
 
         self.table_preview = QTableWidget()
-        self.table_preview.setColumnCount(6)
-        self.table_preview.setHorizontalHeaderLabels([
-            "Total Employees", "Gross Earnings", "Total Deductions",
-            "Net Salary Payable", "Total Employer Statutory", "Total Company Payroll Cost"
-        ])
-        self.table_preview.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
-        self.table_preview.setMaximumHeight(80)
-        layout.addWidget(self.table_preview)
+        self.table_preview.setAlternatingRowColors(True)
+        self.table_preview.verticalHeader().setVisible(False)
+        self.table_preview.setSelectionBehavior(QTableWidget.SelectRows)
+        v_right.addWidget(self.table_preview, 1)
 
-        layout.addStretch()
-        self.load_runs()
+        h_middle.addWidget(right_frame, 1)
+        main_layout.addLayout(h_middle, 1)
 
-    def load_runs(self):
-        runs = DatabaseManager.execute_query(
-            """
-            SELECT r.*, p.name as period_name, p.start_date, p.end_date
-            FROM payroll_runs r
-            JOIN payroll_periods p ON r.period_id = p.id
-            ORDER BY r.id DESC
-            """
-        )
-        self.cmb_runs.clear()
-        for r in runs:
-            self.cmb_runs.addItem(f"Run #{r['id']}: {r['period_name']} ({r['start_date']} to {r['end_date']})", r["id"])
+        # ----------------------------------------------------
+        # BOTTOM ACTION BAR: EXPORT EXCEL & EXPORT PDF / PRINT
+        # ----------------------------------------------------
+        bot_frame = QFrame()
+        bot_frame.setObjectName("CardWidget")
+        h_bot = QHBoxLayout(bot_frame)
+        h_bot.setContentsMargins(16, 12, 16, 12)
+        h_bot.setSpacing(14)
+
+        self.btn_export_excel = QPushButton("📊 EXPORT EXCEL")
+        self.btn_export_excel.setObjectName("PrimaryBtn")
+        self.btn_export_excel.setFixedHeight(40)
+        self.btn_export_excel.setFixedWidth(180)
+        self.btn_export_excel.clicked.connect(self.export_excel)
+
+        self.btn_export_pdf = QPushButton("📄 EXPORT PDF / PRINT")
+        self.btn_export_pdf.setObjectName("SuccessBtn")
+        self.btn_export_pdf.setFixedHeight(40)
+        self.btn_export_pdf.setFixedWidth(190)
+        self.btn_export_pdf.clicked.connect(self.export_pdf)
+
+        h_bot.addWidget(self.btn_export_excel)
+        h_bot.addWidget(self.btn_export_pdf)
+        h_bot.addStretch()
+
+        main_layout.addWidget(bot_frame)
+
+    def load_periods_and_employees(self):
+        # Load periods
+        self.cmb_periods.blockSignals(True)
+        self.cmb_periods.clear()
+        periods = DatabaseManager.execute_query("SELECT id, name, start_date, end_date FROM payroll_periods ORDER BY id DESC")
+        for p in periods:
+            self.cmb_periods.addItem(f"{p['name']} ({p['start_date']} to {p['end_date']})", p["id"])
+        self.cmb_periods.blockSignals(False)
+
+        # Load employees
+        self.cmb_employees.blockSignals(True)
+        self.cmb_employees.clear()
+        self.cmb_employees.addItem("All Employees", 0)
+        emps = DatabaseManager.execute_query("SELECT id, employee_number, full_name FROM employees WHERE employment_status = 'Active' ORDER BY employee_number")
+        for e in emps:
+            self.cmb_employees.addItem(f"{e['employee_number']} - {e['full_name']}", e["id"])
+        self.cmb_employees.blockSignals(False)
+
+        if self.cmb_periods.count() > 0:
+            self.load_report_preview()
+
+    def on_report_selected(self, report_idx: int):
+        self.selected_report_idx = report_idx
+        self.load_report_preview()
+
+    def on_filter_changed(self):
+        self.load_report_preview()
 
     def load_report_preview(self):
-        run_id = self.cmb_runs.currentData()
-        if not run_id:
-            self.table_preview.setRowCount(0)
+        period_id = self.cmb_periods.currentData()
+        if not period_id:
             return
 
-        run = DatabaseManager.execute_query("SELECT * FROM payroll_runs WHERE id = ?", (run_id,))[0]
-        self.table_preview.setRowCount(0)
-        self.table_preview.insertRow(0)
+        report_idx = self.selected_report_idx
+        self.lbl_preview_title.setText(f"Preview: {self.REPORT_OPTIONS[report_idx][0]}")
 
-        self.table_preview.setItem(0, 0, QTableWidgetItem(str(run["total_employees"])))
-        self.table_preview.setItem(0, 1, QTableWidgetItem(format_currency(run["total_gross"])))
-        self.table_preview.setItem(0, 2, QTableWidgetItem(format_currency(run["total_employee_deductions"])))
+        if report_idx == 0:  # Final Monthly Salary
+            self._preview_final_salary(period_id)
+        elif report_idx == 1:  # Attendance Report
+            self._preview_attendance(period_id)
+        elif report_idx == 2:  # Employee Salary History
+            self._preview_salary_history()
+        elif report_idx == 3:  # Overtime Report
+            self._preview_overtime(period_id)
+        elif report_idx == 4:  # Late Deduction Report
+            self._preview_late(period_id)
+        elif report_idx == 5:  # EPF / ETF Summary
+            self._preview_epf_etf(period_id)
+        elif report_idx == 6:  # Individual Payslip
+            self._preview_payslip(period_id)
 
-        net_item = QTableWidgetItem(format_currency(run["total_net"]))
-        net_item.setForeground(Qt.darkGreen)
-        self.table_preview.setItem(0, 3, net_item)
+    def _preview_final_salary(self, period_id: int):
+        rows = DatabaseManager.execute_query(
+            """SELECT pd.*, e.employee_number, e.full_name,
+                      (pd.attendance_bonus + pd.other_bonuses + pd.allowances) as total_allowances,
+                      pd.epf_employee as epf_employee_amount,
+                      pd.epf_employer as epf_employer_amount,
+                      pd.etf_employer as etf_employer_amount
+               FROM payroll_details pd
+               JOIN payroll_runs pr ON pd.run_id = pr.id
+               JOIN employees e ON pd.employee_id = e.id
+               WHERE pr.period_id = ? ORDER BY e.employee_number ASC""",
+            (period_id,)
+        )
+        cols = ["Emp ID", "Name", "Basic Salary", "OT Amount", "Allowances", "Deductions", "EPF 8%", "EPF 12%", "ETF 3%", "Net Salary"]
+        self.table_preview.setColumnCount(len(cols))
+        self.table_preview.setHorizontalHeaderLabels(cols)
+        self.table_preview.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
+        self.table_preview.setRowCount(len(rows))
 
-        self.table_preview.setItem(0, 4, QTableWidgetItem(format_currency(run["total_employer_statutory"])))
-        self.table_preview.setItem(0, 5, QTableWidgetItem(format_currency(run["total_employer_cost"])))
+        for r_idx, r in enumerate(rows):
+            self.table_preview.setItem(r_idx, 0, QTableWidgetItem(r["employee_number"]))
+            self.table_preview.setItem(r_idx, 1, QTableWidgetItem(r["full_name"]))
+            self.table_preview.setItem(r_idx, 2, QTableWidgetItem(format_currency(Decimal(str(r["basic_salary"])))))
+            self.table_preview.setItem(r_idx, 3, QTableWidgetItem(format_currency(Decimal(str(r["ot_amount"])))))
+            self.table_preview.setItem(r_idx, 4, QTableWidgetItem(format_currency(Decimal(str(r.get("total_allowances") or 0)))))
+            self.table_preview.setItem(r_idx, 5, QTableWidgetItem(format_currency(Decimal(str(r["total_employee_deductions"])))))
+            self.table_preview.setItem(r_idx, 6, QTableWidgetItem(format_currency(Decimal(str(r["epf_employee_amount"])))))
+            self.table_preview.setItem(r_idx, 7, QTableWidgetItem(format_currency(Decimal(str(r["epf_employer_amount"])))))
+            self.table_preview.setItem(r_idx, 8, QTableWidgetItem(format_currency(Decimal(str(r["etf_employer_amount"])))))
+            self.table_preview.setItem(r_idx, 9, QTableWidgetItem(format_currency(Decimal(str(r["net_salary"])))))
 
-    def export_master_excel(self):
-        run_id = self.cmb_runs.currentData()
-        if not run_id:
-            QMessageBox.warning(self, "Warning", "Please select a payroll run to export.")
+    def _preview_attendance(self, period_id: int):
+        p = DatabaseManager.execute_query("SELECT start_date, end_date FROM payroll_periods WHERE id = ?", (period_id,))[0]
+        rows = DatabaseManager.execute_query(
+            """SELECT e.employee_number, e.full_name,
+                      SUM(CASE WHEN a.attendance_status IN ('Present', 'Late') THEN 1 ELSE 0 END) as days_present,
+                      SUM(CASE WHEN a.attendance_status = 'Absent' THEN 1 ELSE 0 END) as days_absent,
+                      COALESCE(SUM(a.late_minutes), 0) as total_late,
+                      COALESCE(SUM(a.ot_minutes), 0) as total_ot
+               FROM employees e
+               LEFT JOIN attendance a ON e.id = a.employee_id AND a.attendance_date BETWEEN ? AND ?
+               WHERE e.employment_status = 'Active'
+               GROUP BY e.id ORDER BY e.employee_number ASC""",
+            (p["start_date"], p["end_date"])
+        )
+        cols = ["Emp ID", "Employee Name", "Days Present", "Days Absent", "Late Minutes", "OT Hours"]
+        self.table_preview.setColumnCount(len(cols))
+        self.table_preview.setHorizontalHeaderLabels(cols)
+        self.table_preview.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
+        self.table_preview.setRowCount(len(rows))
+
+        for r_idx, r in enumerate(rows):
+            ot_hrs = round(r["total_ot"] / 60.0, 1)
+            self.table_preview.setItem(r_idx, 0, QTableWidgetItem(r["employee_number"]))
+            self.table_preview.setItem(r_idx, 1, QTableWidgetItem(r["full_name"]))
+            self.table_preview.setItem(r_idx, 2, QTableWidgetItem(str(r["days_present"] or 0)))
+            self.table_preview.setItem(r_idx, 3, QTableWidgetItem(str(r["days_absent"] or 0)))
+            self.table_preview.setItem(r_idx, 4, QTableWidgetItem(str(r["total_late"] or 0)))
+            self.table_preview.setItem(r_idx, 5, QTableWidgetItem(str(ot_hrs)))
+
+    def _preview_salary_history(self):
+        emp_id = self.cmb_employees.currentData()
+        if not emp_id:
+            sql = """SELECT p.name, e.employee_number, e.full_name, pd.basic_salary, pd.net_salary, pr.status
+                     FROM payroll_details pd
+                     JOIN payroll_runs pr ON pd.run_id = pr.id
+                     JOIN employees e ON pd.employee_id = e.id
+                     JOIN payroll_periods p ON pr.period_id = p.id
+                     ORDER BY p.id DESC, e.employee_number ASC LIMIT 30"""
+            rows = DatabaseManager.execute_query(sql)
+        else:
+            sql = """SELECT p.name, e.employee_number, e.full_name, pd.basic_salary, pd.net_salary, pr.status
+                     FROM payroll_details pd
+                     JOIN payroll_runs pr ON pd.run_id = pr.id
+                     JOIN employees e ON pd.employee_id = e.id
+                     JOIN payroll_periods p ON pr.period_id = p.id
+                     WHERE pd.employee_id = ?
+                     ORDER BY p.id DESC"""
+            rows = DatabaseManager.execute_query(sql, (emp_id,))
+
+        cols = ["Period", "Emp ID", "Employee Name", "Basic Salary", "Net Salary", "Status"]
+        self.table_preview.setColumnCount(len(cols))
+        self.table_preview.setHorizontalHeaderLabels(cols)
+        self.table_preview.horizontalHeader().setSectionResizeMode(2, QHeaderView.Stretch)
+        self.table_preview.setRowCount(len(rows))
+
+        for r_idx, r in enumerate(rows):
+            self.table_preview.setItem(r_idx, 0, QTableWidgetItem(r["name"]))
+            self.table_preview.setItem(r_idx, 1, QTableWidgetItem(r["employee_number"]))
+            self.table_preview.setItem(r_idx, 2, QTableWidgetItem(r["full_name"]))
+            self.table_preview.setItem(r_idx, 3, QTableWidgetItem(format_currency(Decimal(str(r["basic_salary"])))))
+            self.table_preview.setItem(r_idx, 4, QTableWidgetItem(format_currency(Decimal(str(r["net_salary"])))))
+            self.table_preview.setItem(r_idx, 5, QTableWidgetItem(r["status"]))
+
+    def _preview_overtime(self, period_id: int):
+        rows = DatabaseManager.execute_query(
+            """SELECT e.employee_number, e.full_name, pd.basic_salary, pd.ot_hours, pd.ot_rate, pd.ot_amount
+               FROM payroll_details pd
+               JOIN payroll_runs pr ON pd.run_id = pr.id
+               JOIN employees e ON pd.employee_id = e.id
+               WHERE pr.period_id = ? ORDER BY e.employee_number ASC""",
+            (period_id,)
+        )
+        cols = ["Emp ID", "Employee Name", "Basic Salary", "OT Hours", "OT Hourly Rate", "Total OT Amount"]
+        self.table_preview.setColumnCount(len(cols))
+        self.table_preview.setHorizontalHeaderLabels(cols)
+        self.table_preview.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
+        self.table_preview.setRowCount(len(rows))
+
+        for r_idx, r in enumerate(rows):
+            self.table_preview.setItem(r_idx, 0, QTableWidgetItem(r["employee_number"]))
+            self.table_preview.setItem(r_idx, 1, QTableWidgetItem(r["full_name"]))
+            self.table_preview.setItem(r_idx, 2, QTableWidgetItem(format_currency(Decimal(str(r["basic_salary"])))))
+            self.table_preview.setItem(r_idx, 3, QTableWidgetItem(str(round(Decimal(str(r["ot_hours"])), 2))))
+            self.table_preview.setItem(r_idx, 4, QTableWidgetItem(format_currency(Decimal(str(r.get("ot_rate") or 0)))))
+            self.table_preview.setItem(r_idx, 5, QTableWidgetItem(format_currency(Decimal(str(r["ot_amount"])))))
+
+    def _preview_late(self, period_id: int):
+        rows = DatabaseManager.execute_query(
+            """SELECT e.employee_number, e.full_name, pd.basic_salary, pd.late_minutes, pd.late_amount as late_deduction
+               FROM payroll_details pd
+               JOIN payroll_runs pr ON pd.run_id = pr.id
+               JOIN employees e ON pd.employee_id = e.id
+               WHERE pr.period_id = ? ORDER BY e.employee_number ASC""",
+            (period_id,)
+        )
+        cols = ["Emp ID", "Employee Name", "Basic Salary", "Late Minutes", "Late Deduction Amount"]
+        self.table_preview.setColumnCount(len(cols))
+        self.table_preview.setHorizontalHeaderLabels(cols)
+        self.table_preview.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
+        self.table_preview.setRowCount(len(rows))
+
+        for r_idx, r in enumerate(rows):
+            self.table_preview.setItem(r_idx, 0, QTableWidgetItem(r["employee_number"]))
+            self.table_preview.setItem(r_idx, 1, QTableWidgetItem(r["full_name"]))
+            self.table_preview.setItem(r_idx, 2, QTableWidgetItem(format_currency(Decimal(str(r["basic_salary"])))))
+            self.table_preview.setItem(r_idx, 3, QTableWidgetItem(str(r["late_minutes"] or 0)))
+            self.table_preview.setItem(r_idx, 4, QTableWidgetItem(format_currency(Decimal(str(r["late_deduction"])))))
+
+    def _preview_epf_etf(self, period_id: int):
+        rows = DatabaseManager.execute_query(
+            """SELECT e.employee_number, e.full_name, e.epf_member_number, pd.basic_salary,
+                      pd.epf_employee as epf_employee_amount, pd.epf_employer as epf_employer_amount,
+                      pd.etf_employer as etf_employer_amount,
+                      (pd.epf_employee + pd.epf_employer) as total_epf
+               FROM payroll_details pd
+               JOIN payroll_runs pr ON pd.run_id = pr.id
+               JOIN employees e ON pd.employee_id = e.id
+               WHERE pr.period_id = ? ORDER BY e.employee_number ASC""",
+            (period_id,)
+        )
+        cols = ["Emp ID", "Employee Name", "EPF No", "Basic Salary", "EPF Emp 8%", "EPF Empr 12%", "Total EPF 20%", "ETF Empr 3%"]
+        self.table_preview.setColumnCount(len(cols))
+        self.table_preview.setHorizontalHeaderLabels(cols)
+        self.table_preview.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
+        self.table_preview.setRowCount(len(rows))
+
+        for r_idx, r in enumerate(rows):
+            self.table_preview.setItem(r_idx, 0, QTableWidgetItem(r["employee_number"]))
+            self.table_preview.setItem(r_idx, 1, QTableWidgetItem(r["full_name"]))
+            self.table_preview.setItem(r_idx, 2, QTableWidgetItem(r.get("epf_member_number") or "-"))
+            self.table_preview.setItem(r_idx, 3, QTableWidgetItem(format_currency(Decimal(str(r["basic_salary"])))))
+            self.table_preview.setItem(r_idx, 4, QTableWidgetItem(format_currency(Decimal(str(r["epf_employee_amount"])))))
+            self.table_preview.setItem(r_idx, 5, QTableWidgetItem(format_currency(Decimal(str(r["epf_employer_amount"])))))
+            self.table_preview.setItem(r_idx, 6, QTableWidgetItem(format_currency(Decimal(str(r["total_epf"])))))
+            self.table_preview.setItem(r_idx, 7, QTableWidgetItem(format_currency(Decimal(str(r["etf_employer_amount"])))))
+
+    def _preview_payslip(self, period_id: int):
+        emp_id = self.cmb_employees.currentData()
+        if not emp_id:
+            emp_filter = ""
+            params = [period_id]
+        else:
+            emp_filter = "AND pd.employee_id = ?"
+            params = [period_id, emp_id]
+
+        rows = DatabaseManager.execute_query(
+            f"""SELECT e.employee_number, e.full_name, e.epf_member_number, pd.basic_salary,
+                       pd.ot_amount, (pd.attendance_bonus + pd.other_bonuses + pd.allowances) as total_allowances,
+                       pd.total_employee_deductions, pd.net_salary
+                FROM payroll_details pd
+                JOIN payroll_runs pr ON pd.run_id = pr.id
+                JOIN employees e ON pd.employee_id = e.id
+                WHERE pr.period_id = ? {emp_filter} ORDER BY e.employee_number ASC""",
+            tuple(params)
+        )
+        cols = ["Emp ID", "Employee Name", "EPF No", "Basic Salary", "OT Amount", "Allowances", "Total Deductions", "Net Pay (Rs)"]
+        self.table_preview.setColumnCount(len(cols))
+        self.table_preview.setHorizontalHeaderLabels(cols)
+        self.table_preview.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
+        self.table_preview.setRowCount(len(rows))
+
+        for r_idx, r in enumerate(rows):
+            self.table_preview.setItem(r_idx, 0, QTableWidgetItem(r["employee_number"]))
+            self.table_preview.setItem(r_idx, 1, QTableWidgetItem(r["full_name"]))
+            self.table_preview.setItem(r_idx, 2, QTableWidgetItem(r.get("epf_member_number") or "-"))
+            self.table_preview.setItem(r_idx, 3, QTableWidgetItem(format_currency(Decimal(str(r["basic_salary"])))))
+            self.table_preview.setItem(r_idx, 4, QTableWidgetItem(format_currency(Decimal(str(r["ot_amount"])))))
+            self.table_preview.setItem(r_idx, 5, QTableWidgetItem(format_currency(Decimal(str(r.get("total_allowances") or 0)))))
+            self.table_preview.setItem(r_idx, 6, QTableWidgetItem(format_currency(Decimal(str(r["total_employee_deductions"])))))
+            self.table_preview.setItem(r_idx, 7, QTableWidgetItem(format_currency(Decimal(str(r["net_salary"])))))
+
+    def export_excel(self):
+        period_id = self.cmb_periods.currentData()
+        if not period_id:
+            QMessageBox.warning(self, "Selection", "Please select a payroll period.")
+            return
+
+        report_title = self.REPORT_OPTIONS[self.selected_report_idx][0].replace(".", "_").replace(" ", "_")
+        default_name = f"{report_title}_{date.today().strftime('%Y%m%d')}.xlsx"
+        path, _ = QFileDialog.getSaveFileName(self, "Export Report to Excel", default_name, "Excel Files (*.xlsx)")
+        if not path:
             return
 
         try:
-            excel_path = ExcelReportService.generate_full_payroll_workbook(run_id)
-            msg = QMessageBox(self)
-            msg.setIcon(QMessageBox.Information)
-            msg.setWindowTitle("Master Excel Export Complete")
-            msg.setText(f"Successfully generated all 11 sheets in Excel workbook:\n\n{excel_path}")
-            btn_open = msg.addButton("Open File", QMessageBox.ActionRole)
-            btn_ok = msg.addButton("OK", QMessageBox.AcceptRole)
-            msg.exec()
-
-            if msg.clickedButton() == btn_open:
-                os.startfile(str(excel_path))
+            ExcelReportService.export_monthly_salary_sheet(period_id, path)
+            QMessageBox.information(self, "Export Complete", f"Report successfully exported to:\n{path}")
         except Exception as e:
-            QMessageBox.critical(self, "Excel Generation Error", str(e))
+            QMessageBox.critical(self, "Export Error", f"Failed to export Excel:\n{str(e)}")
 
-    def open_folder(self):
-        REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-        os.startfile(str(REPORTS_DIR))
+    def export_pdf(self):
+        period_id = self.cmb_periods.currentData()
+        if not period_id:
+            QMessageBox.warning(self, "Selection", "Please select a payroll period.")
+            return
+
+        emp_id = self.cmb_employees.currentData()
+        # Find run_id
+        runs = DatabaseManager.execute_query("SELECT id FROM payroll_runs WHERE period_id = ? ORDER BY id DESC LIMIT 1", (period_id,))
+        if not runs:
+            # Run calculation first
+            from ...services.payroll_service import PayrollService
+            PayrollService.process_payroll(period_id)
+            runs = DatabaseManager.execute_query("SELECT id FROM payroll_runs WHERE period_id = ? ORDER BY id DESC LIMIT 1", (period_id,))
+
+        run_id = runs[0]["id"]
+
+        try:
+            if self.selected_report_idx == 6 and emp_id and emp_id > 0:
+                # Individual PDF payslip
+                pdf_path = PdfReportService.generate_employee_payslip(run_id, emp_id)
+                QMessageBox.information(self, "Payslip Generated", f"Individual payslip PDF generated successfully:\n{pdf_path}")
+            else:
+                # Bulk PDF payslips
+                pdf_paths = PdfReportService.generate_bulk_payslips(run_id)
+                QMessageBox.information(self, "Payslips Generated", f"Generated {len(pdf_paths)} PDF payslips in folder:\n{PAYSLIPS_DIR}")
+        except Exception as e:
+            QMessageBox.critical(self, "PDF Export Error", f"Failed to generate PDF:\n{str(e)}")
+
+    def open_reports_folder(self):
+        folder = str(REPORTS_DIR)
+        os.makedirs(folder, exist_ok=True)
+        os.system(f'explorer "{folder}"')
