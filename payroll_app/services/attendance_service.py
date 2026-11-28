@@ -104,7 +104,12 @@ class AttendanceService:
             base_date=attendance_date
         )
 
-        final_status = status if status != "Present" else calcs["status"]
+        if (act_in or act_out) and status == "Absent":
+            final_status = calcs["status"]
+        elif status in ("Leave", "Holiday", "Half Day"):
+            final_status = status
+        else:
+            final_status = calcs["status"]
 
         sql = """
             INSERT INTO attendance (

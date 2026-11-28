@@ -306,6 +306,10 @@ class PayrollService:
                 float(total_empr_cost_sum), run_id
             )
         )
+        DatabaseManager.execute_non_query(
+            "UPDATE payroll_periods SET status = 'Calculated' WHERE id = ?",
+            (period_id,)
+        )
 
         AuditService.log("CALCULATE_PAYROLL", "payroll_runs", run_id, None, {"period_id": period_id, "employees": len(employees)})
         return run_id
@@ -323,6 +327,19 @@ class PayrollService:
     def process_payroll(cls, period_id: int, user_name: str = "System") -> int:
         """Alias for calculate_payroll_run."""
         return cls.calculate_payroll_run(period_id, user_name)
+
+    @staticmethod
+    def reopen_payroll_period(period_id: int, user_name: str = "System"):
+        """Reopen a finalized payroll period for recalculation."""
+        DatabaseManager.execute_non_query(
+            "UPDATE payroll_periods SET status = 'Calculated', is_locked = 0, locked_at = NULL, locked_by = NULL WHERE id = ?",
+            (period_id,)
+        )
+        DatabaseManager.execute_non_query(
+            "UPDATE payroll_runs SET status = 'Calculated', is_locked = 0 WHERE period_id = ?",
+            (period_id,)
+        )
+        AuditService.log("REOPEN_PAYROLL_PERIOD", "payroll_periods", period_id, "Finalized", "Calculated")
 
     @classmethod
     def finalize_payroll(cls, run_id_or_period_id: int, user_name: str = "System"):

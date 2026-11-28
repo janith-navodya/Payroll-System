@@ -4,7 +4,7 @@ Designed for 20-25 employees with fast entry, auto late/OT calculation,
 daily navigation, status colors, and monthly attendance viewing.
 """
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, time
 from typing import Optional
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QDateEdit,
@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
 from PySide6.QtCore import Qt, QDate
 from ...database.connection import DatabaseManager
 from ...services.attendance_service import AttendanceService
+from ...engines.attendance_engine import AttendanceEngine, parse_time
 
 
 class MonthlyAttendanceDialog(QDialog):
@@ -334,54 +335,40 @@ class AttendanceView(QWidget):
         aout_item = self.table.item(row, 4)
         status_item = self.table.item(row, 7)
 
-        sched_in = sin_item.text().strip() if sin_item else "08:30"
-        actual_in = ain_item.text().strip() if ain_item else ""
-        sched_out = sout_item.text().strip() if sout_item else "17:00"
-        actual_out = aout_item.text().strip() if aout_item else ""
+        sched_in_str = sin_item.text().strip() if sin_item else "08:00"
+        actual_in_str = ain_item.text().strip() if ain_item else ""
+        sched_out_str = sout_item.text().strip() if sout_item else "17:00"
+        actual_out_str = aout_item.text().strip() if aout_item else ""
         status = status_item.text().strip() if status_item else "Present"
 
-        if status == "Absent":
+        # Robust time parsing supporting both HH:MM and HH:MM:SS
+        t_sched_in = parse_time(sched_in_str) or time(8, 0)
+        t_sched_out = parse_time(sched_out_str) or time(17, 0)
+        t_act_in = parse_time(actual_in_str)
+        t_act_out = parse_time(actual_out_str)
+
+        # If user explicitly marked Leave or Holiday and no punches, preserve it
+        if status in ("Leave", "Holiday") and not t_act_in and not t_act_out:
             self.is_loading = True
             self.table.item(row, 5).setText("0")
             self.table.item(row, 6).setText("0")
-            self._apply_status_color(status_item, "Absent")
+            self._apply_status_color(status_item, status)
             self.is_loading = False
             return
 
-        late_min = 0
-        ot_min = 0
+        calcs = AttendanceEngine.calculate_punches(
+            scheduled_in=t_sched_in,
+            scheduled_out=t_sched_out,
+            actual_in=t_act_in,
+            actual_out=t_act_out,
+            grace_period_minutes=5
+        )
 
-        # Calculate late
-        if actual_in and sched_in:
-            try:
-                t_sched = datetime.strptime(sched_in, "%H:%M")
-                t_act = datetime.strptime(actual_in, "%H:%M")
-                diff_sec = (t_act - t_sched).total_seconds()
-                if diff_sec > (5 * 60):
-                    late_min = int(diff_sec // 60)
-            except Exception:
-                pass
-
-        # Calculate OT
-        if actual_out and sched_out:
-            try:
-                t_sched_out = datetime.strptime(sched_out, "%H:%M")
-                t_act_out = datetime.strptime(actual_out, "%H:%M")
-                diff_sec = (t_act_out - t_sched_out).total_seconds()
-                if diff_sec > 0:
-                    ot_min = int(diff_sec // 60)
-            except Exception:
-                pass
-
-        new_status = status
-        if late_min > 0 and status == "Present":
-            new_status = "Late"
-        elif late_min == 0 and status == "Late":
-            new_status = "Present"
+        new_status = calcs["status"]
 
         self.is_loading = True
-        self.table.item(row, 5).setText(str(late_min))
-        self.table.item(row, 6).setText(str(ot_min))
+        self.table.item(row, 5).setText(str(calcs["late_minutes"]))
+        self.table.item(row, 6).setText(str(calcs["total_ot_minutes"]))
         status_item.setText(new_status)
         self._apply_status_color(status_item, new_status)
         self.is_loading = False

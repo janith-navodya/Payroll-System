@@ -15,7 +15,7 @@ from PySide6.QtGui import QIcon
 from payroll_app.core.config import APP_NAME, APP_VERSION, APPDATA_DIR
 from payroll_app.database.seed_data import initialize_database
 from payroll_app.core.security import UserSession
-from payroll_app.ui.theme import APP_STYLESHEET
+from payroll_app.ui.theme import ThemeManager, APP_STYLESHEET
 from payroll_app.ui.main_window import MainWindow
 
 
@@ -35,7 +35,7 @@ def main():
     app = QApplication(sys.argv)
     app.setApplicationName(APP_NAME)
     app.setApplicationVersion(APP_VERSION)
-    app.setStyleSheet(APP_STYLESHEET)
+    app.setStyleSheet(ThemeManager.get_stylesheet())
 
     # 4. Launch Main Window in Maximized Mode
     window = MainWindow()

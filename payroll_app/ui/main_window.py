@@ -16,7 +16,7 @@ Features:
 
 from PySide6.QtWidgets import (
     QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QListWidget,
-    QListWidgetItem, QStackedWidget, QFrame, QPushButton, QMessageBox
+    QListWidgetItem, QStackedWidget, QFrame, QPushButton, QMessageBox, QApplication
 )
 from PySide6.QtCore import Qt, QSize
 from PySide6.QtGui import QKeySequence, QShortcut
@@ -24,6 +24,7 @@ from PySide6.QtGui import QKeySequence, QShortcut
 from ..core.config import APP_NAME, APP_VERSION, COMPANY_DEFAULT_NAME
 from ..database.connection import DatabaseManager
 from ..core.security import UserSession
+from .theme import ThemeManager
 
 from .views.dashboard_view import DashboardView
 from .views.employees_view import EmployeesView
@@ -147,6 +148,15 @@ class MainWindow(QMainWindow):
         lbl_user.setStyleSheet("font-size: 12px; font-weight: 600; color: #2563EB; background: #EFF6FF; padding: 5px 12px; border-radius: 6px;")
         h_top.addWidget(lbl_user)
 
+        # Theme toggle button
+        cur_theme = ThemeManager.get_current_theme()
+        theme_btn_text = "Dark Theme" if cur_theme == "light" else "Light Theme"
+        self.btn_theme = QPushButton(theme_btn_text)
+        self.btn_theme.setObjectName("SecondaryBtn")
+        self.btn_theme.setFixedHeight(30)
+        self.btn_theme.clicked.connect(self.toggle_theme)
+        h_top.addWidget(self.btn_theme)
+
         btn_fs = QPushButton("Fullscreen (F11)")
         btn_fs.setObjectName("SecondaryBtn")
         btn_fs.setFixedHeight(30)
@@ -213,3 +223,8 @@ class MainWindow(QMainWindow):
             self.showMaximized()
         else:
             self.showFullScreen()
+
+    def toggle_theme(self):
+        app = QApplication.instance()
+        new_theme = ThemeManager.toggle_theme(app)
+        self.btn_theme.setText("Light Theme" if new_theme == "dark" else "Dark Theme")

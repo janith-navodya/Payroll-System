@@ -398,6 +398,12 @@ class SalaryPayrollView(QWidget):
         self.btn_finalize.setFixedHeight(36)
         self.btn_finalize.clicked.connect(self.finalize_payroll)
 
+        self.btn_reopen = QPushButton("Reopen Period")
+        self.btn_reopen.setObjectName("SecondaryBtn")
+        self.btn_reopen.setFixedHeight(36)
+        self.btn_reopen.clicked.connect(self.reopen_payroll)
+        self.btn_reopen.setVisible(False)
+
         self.btn_export = QPushButton("Export to Excel")
         self.btn_export.setObjectName("SecondaryBtn")
         self.btn_export.setFixedHeight(36)
@@ -405,6 +411,7 @@ class SalaryPayrollView(QWidget):
 
         h_act.addWidget(self.btn_calculate)
         h_act.addWidget(self.btn_finalize)
+        h_act.addWidget(self.btn_reopen)
         h_act.addWidget(self.btn_export)
         h_act.addStretch()
         v.addLayout(h_act)
@@ -424,7 +431,8 @@ class SalaryPayrollView(QWidget):
         ])
         for c in range(17):
             self.table_calc.horizontalHeader().setSectionResizeMode(c, QHeaderView.ResizeToContents)
-        self.table_calc.horizontalHeader().setSectionResizeMode(1, QHeaderView.Stretch)
+        self.table_calc.setColumnWidth(1, 230)
+        self.table_calc.horizontalHeader().setMinimumSectionSize(75)
         self.table_calc.setAlternatingRowColors(True)
         self.table_calc.verticalHeader().setVisible(False)
         self.table_calc.setSelectionBehavior(QTableWidget.SelectRows)
@@ -575,15 +583,24 @@ class SalaryPayrollView(QWidget):
         status = p.get("status") or "Draft"
 
         # Update badge
-        self.lbl_badge.setText(status.upper())
         if status == "Finalized":
+            self.lbl_badge.setText("FINALIZED")
             self.lbl_badge.setStyleSheet("font-weight: 700; padding: 4px 12px; border-radius: 4px; background-color: #DCFCE7; color: #166534;")
             self.btn_calculate.setEnabled(False)
             self.btn_finalize.setEnabled(False)
+            self.btn_reopen.setVisible(True)
+        elif status == "Calculated":
+            self.lbl_badge.setText("CALCULATED")
+            self.lbl_badge.setStyleSheet("font-weight: 700; padding: 4px 12px; border-radius: 4px; background-color: #EFF6FF; color: #1D4ED8;")
+            self.btn_calculate.setEnabled(True)
+            self.btn_finalize.setEnabled(True)
+            self.btn_reopen.setVisible(False)
         else:
+            self.lbl_badge.setText("DRAFT (PREVIEW)")
             self.lbl_badge.setStyleSheet("font-weight: 700; padding: 4px 12px; border-radius: 4px; background-color: #FEF3C7; color: #92400E;")
             self.btn_calculate.setEnabled(True)
             self.btn_finalize.setEnabled(True)
+            self.btn_reopen.setVisible(False)
 
         # Load payroll details
         entries = DatabaseManager.execute_query(
@@ -606,20 +623,38 @@ class SalaryPayrollView(QWidget):
         )
 
         if not entries:
-            # Display active staff in draft mode so table is never blank
+            # Display active staff in draft preview with estimated statutory figures
             draft_emps = DatabaseManager.execute_query(
                 "SELECT id, employee_number, full_name, basic_salary FROM employees WHERE employment_status = 'Active' ORDER BY employee_number ASC"
             )
             self.table_calc.setRowCount(len(draft_emps))
             tot_draft_basic = Decimal("0.00")
+            tot_draft_epf8 = Decimal("0.00")
+            tot_draft_net = Decimal("0.00")
+            tot_draft_epf12 = Decimal("0.00")
+            tot_draft_etf3 = Decimal("0.00")
+            tot_draft_cost = Decimal("0.00")
+
             for r_idx, r in enumerate(draft_emps):
                 basic = Decimal(str(r["basic_salary"] or 0))
+                epf8 = round_currency(basic * Decimal("0.08"))
+                net = round_currency(basic - epf8)
+                epf12 = round_currency(basic * Decimal("0.12"))
+                etf3 = round_currency(basic * Decimal("0.03"))
+                cost = round_currency(basic + epf12 + etf3)
+
                 tot_draft_basic += basic
+                tot_draft_epf8 += epf8
+                tot_draft_net += net
+                tot_draft_epf12 += epf12
+                tot_draft_etf3 += etf3
+                tot_draft_cost += cost
+
                 cols = [
                     r["employee_number"], r["full_name"], format_currency(basic),
                     "0", "Rs. 0.00", "0.0", "Rs. 0.00", "Rs. 0.00", "Rs. 0.00",
-                    "Rs. 0.00", "Rs. 0.00", "Rs. 0.00", "Rs. 0.00", "Rs. 0.00",
-                    format_currency(basic), "Rs. 0.00", "Rs. 0.00"
+                    "Rs. 0.00", "Rs. 0.00", "Rs. 0.00", format_currency(epf8), "Rs. 0.00",
+                    format_currency(net), format_currency(epf12), format_currency(etf3)
                 ]
                 for c_idx, val in enumerate(cols):
                     item = QTableWidgetItem(val)
@@ -627,16 +662,18 @@ class SalaryPayrollView(QWidget):
                         item.setTextAlignment(Qt.AlignCenter)
                     elif c_idx >= 2:
                         item.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
+                    if c_idx == 14:
+                        item.setForeground(Qt.darkGreen)
                     self.table_calc.setItem(r_idx, c_idx, item)
 
             self.lbl_tot_basic.setText(f"Basic: {format_currency(tot_draft_basic)}")
             self.lbl_tot_ot.setText("OT: Rs. 0.00")
-            self.lbl_tot_ded.setText("Deductions: Rs. 0.00")
-            self.lbl_tot_net.setText(f"Total Net Salary: {format_currency(tot_draft_basic)}")
-            self.lbl_tot_epf8.setText("EPF 8%: Rs. 0.00")
-            self.lbl_tot_epf12.setText("EPF 12%: Rs. 0.00")
-            self.lbl_tot_etf3.setText("ETF 3%: Rs. 0.00")
-            self.lbl_tot_cost.setText(f"Total Employer Cost: {format_currency(tot_draft_basic)}")
+            self.lbl_tot_ded.setText(f"Deductions (Est. EPF): {format_currency(tot_draft_epf8)}")
+            self.lbl_tot_net.setText(f"Est. Net Salary: {format_currency(tot_draft_net)}")
+            self.lbl_tot_epf8.setText(f"EPF 8%: {format_currency(tot_draft_epf8)}")
+            self.lbl_tot_epf12.setText(f"EPF 12%: {format_currency(tot_draft_epf12)}")
+            self.lbl_tot_etf3.setText(f"ETF 3%: {format_currency(tot_draft_etf3)}")
+            self.lbl_tot_cost.setText(f"Est. Employer Cost: {format_currency(tot_draft_cost)}")
             return
 
         self.table_calc.setRowCount(len(entries))
@@ -842,6 +879,25 @@ class SalaryPayrollView(QWidget):
             self.load_period_data()
         except Exception as e:
             QMessageBox.critical(self, "Error", f"Failed to finalize payroll:\n{str(e)}")
+
+    def reopen_payroll(self):
+        if not self.current_period_id:
+            return
+
+        reply = QMessageBox.question(
+            self,
+            "Confirm Reopen",
+            "Are you sure you want to reopen this finalized payroll period for recalculation?",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No
+        )
+        if reply == QMessageBox.Yes:
+            try:
+                PayrollService.reopen_payroll_period(self.current_period_id)
+                QMessageBox.information(self, "Period Reopened", "Payroll period successfully reopened. You can now modify data and recalculate salary.")
+                self.load_period_data()
+            except Exception as e:
+                QMessageBox.critical(self, "Error", f"Failed to reopen period:\n{str(e)}")
 
     def export_excel(self):
         if not self.current_period_id:

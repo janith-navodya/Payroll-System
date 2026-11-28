@@ -423,7 +423,7 @@ class EmployeesView(QWidget):
         self.table.horizontalHeader().setSectionResizeMode(4, QHeaderView.ResizeToContents)
         self.table.horizontalHeader().setSectionResizeMode(5, QHeaderView.ResizeToContents)
         self.table.horizontalHeader().setSectionResizeMode(6, QHeaderView.Fixed)
-        self.table.setColumnWidth(6, 260)  # Generous width so all 3 buttons are clearly visible
+        self.table.setColumnWidth(6, 300)  # Generous width so all 3 buttons are completely visible with zero truncation
         self.table.setAlternatingRowColors(True)
         self.table.verticalHeader().setVisible(False)
         self.table.setSelectionBehavior(QTableWidget.SelectRows)
@@ -479,13 +479,14 @@ class EmployeesView(QWidget):
             h_action.setSpacing(6)
 
             btn_view = QPushButton("View")
+            btn_view.setFixedWidth(60)
             btn_view.setStyleSheet("""
                 QPushButton {
                     background-color: #EFF6FF;
                     color: #2563EB;
                     border: 1px solid #BFDBFE;
                     border-radius: 4px;
-                    padding: 3px 8px;
+                    padding: 3px 6px;
                     font-size: 11.5px;
                     font-weight: 600;
                     min-height: 22px;
@@ -497,13 +498,14 @@ class EmployeesView(QWidget):
             btn_view.clicked.connect(lambda _, eid=emp_id: self.open_detail_dialog(eid))
 
             btn_edit = QPushButton("Edit")
+            btn_edit.setFixedWidth(60)
             btn_edit.setStyleSheet("""
                 QPushButton {
                     background-color: #F8FAFC;
                     color: #475569;
                     border: 1px solid #CBD5E1;
                     border-radius: 4px;
-                    padding: 3px 8px;
+                    padding: 3px 6px;
                     font-size: 11.5px;
                     font-weight: 600;
                     min-height: 22px;
@@ -517,6 +519,7 @@ class EmployeesView(QWidget):
             is_active = (status_str == "Active")
             toggle_text = "Deactivate" if is_active else "Activate"
             btn_toggle = QPushButton(toggle_text)
+            btn_toggle.setFixedWidth(100)
             if is_active:
                 btn_toggle.setStyleSheet("""
                     QPushButton {
@@ -524,7 +527,7 @@ class EmployeesView(QWidget):
                         color: #DC2626;
                         border: 1px solid #FECACA;
                         border-radius: 4px;
-                        padding: 3px 8px;
+                        padding: 3px 6px;
                         font-size: 11.5px;
                         font-weight: 600;
                         min-height: 22px;
@@ -540,7 +543,7 @@ class EmployeesView(QWidget):
                         color: #16A34A;
                         border: 1px solid #BBF7D0;
                         border-radius: 4px;
-                        padding: 3px 8px;
+                        padding: 3px 6px;
                         font-size: 11.5px;
                         font-weight: 600;
                         min-height: 22px;
