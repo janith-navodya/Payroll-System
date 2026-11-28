@@ -1,0 +1,74 @@
+<Window x:Class="PayrollManagement.Dialogs.PeriodDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Create Flexible Payroll Period"
+        Width="520" Height="460"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="{StaticResource BackgroundBrush}">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Margin="0,0,0,16">
+            <StackPanel>
+                <TextBlock Text="New Payroll Period" FontSize="18" FontWeight="Bold" Foreground="{StaticResource TextMainBrush}"/>
+                <TextBlock Text="Set custom payroll dates and working-days divisor (e.g. 25, 26 days)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="0,0,0,16">
+            <StackPanel>
+                <!-- Period Name -->
+                <TextBlock Text="Period Name *" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                <TextBox x:Name="TxtPeriodName" Margin="0,0,0,12"/>
+
+                <!-- Dates Grid -->
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Start Date *" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                        <DatePicker x:Name="DpStartDate" Height="36"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="End Date *" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                        <DatePicker x:Name="DpEndDate" Height="36"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Working Days Divisor & OT Multiplier -->
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="16"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="Working Days Divisor *" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                        <TextBox x:Name="TxtDivisor" Text="25"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="Overtime Multiplier" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                        <TextBox x:Name="TxtOtMultiplier" Text="1.5"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Notes -->
+                <TextBlock Text="Notes / Description" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                <TextBox x:Name="TxtNotes"/>
+            </StackPanel>
+        </Border>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Cancel" Click="BtnCancel_Click" Style="{StaticResource OutlineBtn}" Width="90" Margin="0,0,10,0"/>
+            <Button Content="Create Period" Click="BtnCreate_Click" Style="{StaticResource PrimaryBtn}" Width="120"/>
+        </StackPanel>
+    </Grid>
+</Window>

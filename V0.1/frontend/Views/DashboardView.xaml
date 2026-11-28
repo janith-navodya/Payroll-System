@@ -1,0 +1,185 @@
+<UserControl x:Class="PayrollManagement.Views.DashboardView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             mc:Ignorable="d" 
+             d:DesignHeight="700" d:DesignWidth="1000">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel>
+            <!-- 4 Summary KPI Cards -->
+            <Grid Margin="0,0,0,24">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Card 1: Active Employees -->
+                <Border Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <Border Width="36" Height="36" Background="#DBEAFE" CornerRadius="8" Margin="0,0,10,0">
+                                <TextBlock Text="👥" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Text="Active Employees" Foreground="{StaticResource TextSecondaryBrush}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBlock x:Name="TxtActiveEmployees" Text="--" FontSize="28" FontWeight="Bold" Foreground="{StaticResource TextMainBrush}"/>
+                        <TextBlock Text="Total registered workforce" Foreground="#94A3B8" FontSize="11" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Card 2: Today Attendance -->
+                <Border Grid.Column="2" Style="{StaticResource CardStyle}" Margin="0">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <Border Width="36" Height="36" Background="#DCFCE7" CornerRadius="8" Margin="0,0,10,0">
+                                <TextBlock Text="✅" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Text="Attendance Today" Foreground="{StaticResource TextSecondaryBrush}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBlock x:Name="TxtTodayAttendance" Text="--" FontSize="28" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}"/>
+                        <TextBlock x:Name="TxtTodayDate" Text="Today records" Foreground="#94A3B8" FontSize="11" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Card 3: Current Period -->
+                <Border Grid.Column="4" Style="{StaticResource CardStyle}" Margin="0">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <Border Width="36" Height="36" Background="#FEF3C7" CornerRadius="8" Margin="0,0,10,0">
+                                <TextBlock Text="📅" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Text="Current Period" Foreground="{StaticResource TextSecondaryBrush}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBlock x:Name="TxtCurrentPeriod" Text="--" FontSize="20" FontWeight="Bold" Foreground="{StaticResource WarningBrush}" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="TxtPeriodStatus" Text="Status: --" Foreground="#94A3B8" FontSize="11" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- Card 4: Last Completed Payroll -->
+                <Border Grid.Column="6" Style="{StaticResource CardStyle}" Margin="0">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                            <Border Width="36" Height="36" Background="#F3E8FF" CornerRadius="8" Margin="0,0,10,0">
+                                <TextBlock Text="💰" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                            <TextBlock Text="Last Payroll Paid" Foreground="{StaticResource TextSecondaryBrush}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <TextBlock x:Name="TxtLastPayroll" Text="Rs. 0.00" FontSize="20" FontWeight="Bold" Foreground="{StaticResource TextMainBrush}" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="TxtLastPayrollPeriod" Text="No finalized runs" Foreground="#94A3B8" FontSize="11" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Quick Action Buttons -->
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Quick Actions" FontSize="16" FontWeight="Bold" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,14"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Add Employee -->
+                        <Button Grid.Column="0" Click="BtnAddEmployee_Click" Height="68" Style="{StaticResource OutlineBtn}">
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="40" Height="40" Background="#DBEAFE" CornerRadius="8" Margin="0,0,12,0">
+                                    <TextBlock Text="➕" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Add Employee" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource TextMainBrush}"/>
+                                    <TextBlock Text="New staff registration" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Button>
+
+                        <!-- Enter Attendance -->
+                        <Button Grid.Column="2" Click="BtnAttendance_Click" Height="68" Style="{StaticResource OutlineBtn}">
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="40" Height="40" Background="#DCFCE7" CornerRadius="8" Margin="0,0,12,0">
+                                    <TextBlock Text="🕒" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Enter Attendance" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource TextMainBrush}"/>
+                                    <TextBlock Text="Daily time sheet entry" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Button>
+
+                        <!-- Process Payroll -->
+                        <Button Grid.Column="4" Click="BtnPayroll_Click" Height="68" Style="{StaticResource OutlineBtn}">
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="40" Height="40" Background="#FEF3C7" CornerRadius="8" Margin="0,0,12,0">
+                                    <TextBlock Text="💵" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="Process Payroll" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource TextMainBrush}"/>
+                                    <TextBlock Text="Calculate &amp; Approve" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Button>
+
+                        <!-- View Reports -->
+                        <Button Grid.Column="6" Click="BtnReports_Click" Height="68" Style="{StaticResource OutlineBtn}">
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="40" Height="40" Background="#F1F5F9" CornerRadius="8" Margin="0,0,12,0">
+                                    <TextBlock Text="📊" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="View Reports" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource TextMainBrush}"/>
+                                    <TextBlock Text="Export Excel &amp; PDF" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Institution & System Overview Card -->
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Institution Information &amp; Calculation Rules" FontSize="16" FontWeight="Bold" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,12"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Standard Shift Hours:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
+                            <TextBlock Text="8:00 AM – 5:00 PM (8.0 Hours)" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource TextMainBrush}" Margin="0,2,0,8"/>
+
+                            <TextBlock Text="Late Calculation:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
+                            <TextBlock Text="After 8:00 AM (Rate per minute)" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource TextMainBrush}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <TextBlock Text="Overtime Calculation:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
+                            <TextBlock Text="After 5:00 PM (1.5x Hourly Rate)" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource TextMainBrush}" Margin="0,2,0,8"/>
+
+                            <TextBlock Text="Working Days Divisor:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
+                            <TextBlock Text="Configurable per period (Default: 25)" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource TextMainBrush}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Statutory Contributions:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
+                            <TextBlock Text="Employee EPF 8%, Employer EPF 12%, ETF 3%" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource TextMainBrush}" Margin="0,2,0,8"/>
+
+                            <TextBlock Text="Employer Cost Protection:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
+                            <TextBlock Text="Employer EPF/ETF never deducted from Net" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource SuccessBrush}"/>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

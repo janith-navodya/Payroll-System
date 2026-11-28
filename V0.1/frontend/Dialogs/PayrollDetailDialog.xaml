@@ -1,0 +1,182 @@
+<Window x:Class="PayrollManagement.Dialogs.PayrollDetailDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Payroll Calculation Breakdown"
+        Width="740" Height="620"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="{StaticResource BackgroundBrush}">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Border Grid.Row="0" Margin="0,0,0,16">
+            <DockPanel LastChildFill="True">
+                <StackPanel>
+                    <TextBlock x:Name="TxtEmpHeading" Text="Kasun Chamara Perera (EMP-002)" FontSize="18" FontWeight="Bold" Foreground="{StaticResource TextMainBrush}"/>
+                    <TextBlock x:Name="TxtDesignationHeading" Text="Designation: Senior Accountant" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Details Scrollable Container -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <!-- Section 1: Standard Salary Rates & Divisor Formulas -->
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="1. Configured Salary Rates &amp; Basis" FontWeight="Bold" FontSize="14" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,12"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Basic Salary:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                                <TextBlock x:Name="TxtBasicSalary" Text="Rs. 0.00" FontWeight="Bold" FontSize="14" Foreground="{StaticResource TextMainBrush}"/>
+                                <TextBlock x:Name="TxtDivisorLabel" Text="Divisor: 25 days" Foreground="#94A3B8" FontSize="10" Margin="0,2,0,0"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="Daily Rate:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                                <TextBlock x:Name="TxtDailyRate" Text="Rs. 0.00" FontWeight="Bold" FontSize="14" Foreground="{StaticResource TextMainBrush}"/>
+                                <TextBlock Text="Basic / Days Divisor" Foreground="#94A3B8" FontSize="10" Margin="0,2,0,0"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Hourly Rate:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                                <TextBlock x:Name="TxtHourlyRate" Text="Rs. 0.00" FontWeight="Bold" FontSize="14" Foreground="{StaticResource TextMainBrush}"/>
+                                <TextBlock Text="Daily / 8.0 Shift Hours" Foreground="#94A3B8" FontSize="10" Margin="0,2,0,0"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="3">
+                                <TextBlock Text="Minute Rate:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                                <TextBlock x:Name="TxtMinuteRate" Text="Rs. 0.0000" FontWeight="Bold" FontSize="14" Foreground="{StaticResource TextMainBrush}"/>
+                                <TextBlock Text="Hourly / 60 Minutes" Foreground="#94A3B8" FontSize="10" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Section 2: Attendance, Overtime & Late Calculations -->
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="2. Attendance, Late Deduction &amp; Overtime Calculations" FontWeight="Bold" FontSize="14" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,12"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Late Calculation Box -->
+                            <Border Grid.Column="0" Background="#FEF2F2" BorderBrush="#FECACA" BorderThickness="1" CornerRadius="6" Padding="12" Margin="0,0,8,0">
+                                <StackPanel>
+                                    <TextBlock Text="Late Attendance Deduction" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource DangerBrush}" Margin="0,0,0,6"/>
+                                    <DockPanel Margin="0,0,0,4">
+                                        <TextBlock Text="Total Late Minutes:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
+                                        <TextBlock x:Name="TxtLateMinutes" Text="0 mins" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                    </DockPanel>
+                                    <DockPanel Margin="0,0,0,4">
+                                        <TextBlock Text="Minute Deduction Rate:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
+                                        <TextBlock x:Name="TxtLateRate" Text="Rs. 0.00" HorizontalAlignment="Right"/>
+                                    </DockPanel>
+                                    <Separator Margin="0,4"/>
+                                    <DockPanel>
+                                        <TextBlock Text="Total Late Deduction:" FontWeight="Bold" Foreground="{StaticResource DangerBrush}" FontSize="12"/>
+                                        <TextBlock x:Name="TxtLateDeduction" Text="Rs. 0.00" FontWeight="Bold" Foreground="{StaticResource DangerBrush}" HorizontalAlignment="Right"/>
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Overtime Calculation Box -->
+                            <Border Grid.Column="1" Background="#F0FDF4" BorderBrush="#BBF7D0" BorderThickness="1" CornerRadius="6" Padding="12" Margin="8,0,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="Overtime Payment (1.5x Rate)" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource SuccessBrush}" Margin="0,0,0,6"/>
+                                    <DockPanel Margin="0,0,0,4">
+                                        <TextBlock Text="Total Overtime Hours:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
+                                        <TextBlock x:Name="TxtOtHours" Text="0.0 hrs" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                                    </DockPanel>
+                                    <DockPanel Margin="0,0,0,4">
+                                        <TextBlock Text="OT Hourly Rate (1.5x):" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
+                                        <TextBlock x:Name="TxtOtRate" Text="Rs. 0.00" HorizontalAlignment="Right"/>
+                                    </DockPanel>
+                                    <Separator Margin="0,4"/>
+                                    <DockPanel>
+                                        <TextBlock Text="Total OT Payment:" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}" FontSize="12"/>
+                                        <TextBlock x:Name="TxtOtAmount" Text="Rs. 0.00" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}" HorizontalAlignment="Right"/>
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Section 3: Summary Statement -->
+                <Border Style="{StaticResource CardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="3. Final Salary Statement" FontWeight="Bold" FontSize="14" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,12"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="16"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Earnings -->
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="EARNINGS" FontWeight="Bold" FontSize="12" Foreground="{StaticResource PrimaryBrush}" Margin="0,0,0,8"/>
+                                <DockPanel Margin="0,0,0,4"><TextBlock Text="Basic Salary:"/><TextBlock x:Name="TxtSummaryBasic" HorizontalAlignment="Right"/></DockPanel>
+                                <DockPanel Margin="0,0,0,4"><TextBlock Text="Overtime:"/><TextBlock x:Name="TxtSummaryOt" HorizontalAlignment="Right"/></DockPanel>
+                                <DockPanel Margin="0,0,0,4"><TextBlock Text="Attendance Bonus:"/><TextBlock x:Name="TxtSummaryAttBonus" HorizontalAlignment="Right"/></DockPanel>
+                                <DockPanel Margin="0,0,0,4"><TextBlock Text="Other Bonuses:"/><TextBlock x:Name="TxtSummaryOtherBonus" HorizontalAlignment="Right"/></DockPanel>
+                                <DockPanel Margin="0,0,0,4"><TextBlock Text="Allowances:"/><TextBlock x:Name="TxtSummaryAllowances" HorizontalAlignment="Right"/></DockPanel>
+                                <Separator Margin="0,6"/>
+                                <DockPanel><TextBlock Text="Gross Earnings:" FontWeight="Bold"/><TextBlock x:Name="TxtSummaryGross" FontWeight="Bold" HorizontalAlignment="Right"/></DockPanel>
+                            </StackPanel>
+
+                            <!-- Deductions -->
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="EMPLOYEE DEDUCTIONS" FontWeight="Bold" FontSize="12" Foreground="{StaticResource DangerBrush}" Margin="0,0,0,8"/>
+                                <DockPanel Margin="0,0,0,4"><TextBlock Text="Late Deduction:"/><TextBlock x:Name="TxtSummaryLate" HorizontalAlignment="Right"/></DockPanel>
+                                <DockPanel Margin="0,0,0,4"><TextBlock Text="Salary Advance:"/><TextBlock x:Name="TxtSummaryAdvance" HorizontalAlignment="Right"/></DockPanel>
+                                <DockPanel Margin="0,0,0,4"><TextBlock Text="Loan Installment:"/><TextBlock x:Name="TxtSummaryLoan" HorizontalAlignment="Right"/></DockPanel>
+                                <DockPanel Margin="0,0,0,4"><TextBlock Text="Other Deductions:"/><TextBlock x:Name="TxtSummaryOtherDed" HorizontalAlignment="Right"/></DockPanel>
+                                <DockPanel Margin="0,0,0,4"><TextBlock Text="Employee EPF (8%):"/><TextBlock x:Name="TxtSummaryEpf" HorizontalAlignment="Right"/></DockPanel>
+                                <Separator Margin="0,6"/>
+                                <DockPanel><TextBlock Text="Total Deductions:" FontWeight="Bold" Foreground="{StaticResource DangerBrush}"/><TextBlock x:Name="TxtSummaryTotDed" FontWeight="Bold" Foreground="{StaticResource DangerBrush}" HorizontalAlignment="Right"/></DockPanel>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Net Payable Banner -->
+                        <Border Background="#EFF6FF" BorderBrush="#BFDBFE" BorderThickness="1" CornerRadius="6" Padding="14,10" Margin="0,16,0,12">
+                            <DockPanel>
+                                <TextBlock Text="NET PAYABLE SALARY:" FontWeight="Bold" FontSize="14" Foreground="{StaticResource PrimaryBrush}" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="TxtSummaryNet" Text="Rs. 0.00" FontWeight="Bold" FontSize="18" Foreground="{StaticResource PrimaryBrush}" HorizontalAlignment="Right"/>
+                            </DockPanel>
+                        </Border>
+
+                        <!-- Employer Contributions Box (Separated) -->
+                        <Border Background="#F8FAFC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="12">
+                            <DockPanel>
+                                <TextBlock Text="Employer Contributions (Not deducted from salary):" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <TextBlock x:Name="TxtEmployerBreakdown" Text="EPF 12%: Rs. 0.00  |  ETF 3%: Rs. 0.00" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Close Button -->
+        <Button Grid.Row="2" Content="Close" Click="BtnClose_Click" Style="{StaticResource PrimaryBtn}" HorizontalAlignment="Right" Width="100" Margin="0,12,0,0"/>
+    </Grid>
+</Window>

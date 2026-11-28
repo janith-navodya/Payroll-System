@@ -1,0 +1,127 @@
+<UserControl x:Class="PayrollManagement.Views.PayrollView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             mc:Ignorable="d" 
+             d:DesignHeight="700" d:DesignWidth="1100">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Top Period Selector & Action Header -->
+        <Border Grid.Row="0" Style="{StaticResource CardStyle}" Padding="16" Margin="0,0,0,16">
+            <DockPanel LastChildFill="True">
+                <!-- Action Buttons Right -->
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Click="BtnAddBonus_Click" Content="🎁 Add Bonus" Style="{StaticResource OutlineBtn}" Margin="0,0,8,0"/>
+                    <Button Click="BtnAddDeduction_Click" Content="💳 Add Deduction" Style="{StaticResource OutlineBtn}" Margin="0,0,8,0"/>
+                    <Button x:Name="BtnApprovePayroll" Click="BtnApprovePayroll_Click" Style="{StaticResource PrimaryBtn}" Margin="0,0,8,0">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="🔒" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Approve &amp; Finalize" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                    <Button Click="BtnExportExcel_Click" Style="{StaticResource SuccessBtn}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="📑" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Export Excel" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+
+                <!-- Period Selector Left -->
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Payroll Period:" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource TextMainBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <ComboBox x:Name="CmbPeriods" SelectionChanged="CmbPeriods_SelectionChanged" Width="220" Height="36"/>
+                    <Button Click="BtnNewPeriod_Click" Content="➕ New Period" Style="{StaticResource OutlineBtn}" Margin="8,0,0,0"/>
+
+                    <Border x:Name="BadgePeriodStatus" Background="#FEF3C7" CornerRadius="12" Padding="10,4" Margin="14,0,0,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="TxtPeriodStatusBadge" Text="Draft" FontSize="11" FontWeight="Bold" Foreground="#B45309"/>
+                    </Border>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Complete Salary Sheet Table with Horizontal Scroll -->
+        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="0" Margin="0,0,0,16">
+            <DataGrid x:Name="GridPayrollSheet" BorderThickness="0" CanUserAddRows="False" AutoGenerateColumns="False" SelectionMode="Single"
+                      ScrollViewer.CanContentScroll="True" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Emp ID" Binding="{Binding employee_number}" Width="90"/>
+                    <DataGridTextColumn Header="Employee Name" Binding="{Binding employee_name}" Width="160"/>
+                    <DataGridTextColumn Header="Basic Salary" Binding="{Binding basic_salary_fmt}" Width="110"/>
+                    <DataGridTextColumn Header="OT Hours" Binding="{Binding ot_hours, StringFormat={}{0:N2}}" Width="80"/>
+                    <DataGridTextColumn Header="OT Amount" Binding="{Binding ot_amount_fmt}" Width="100"/>
+                    <DataGridTextColumn Header="Late (mins)" Binding="{Binding late_minutes}" Width="85"/>
+                    <DataGridTextColumn Header="Late Deduction" Binding="{Binding late_ded_fmt}" Width="110"/>
+                    <DataGridTextColumn Header="Attendance Bonus" Binding="{Binding att_bonus_fmt}" Width="120"/>
+                    <DataGridTextColumn Header="Other Bonuses" Binding="{Binding other_bonus_fmt}" Width="110"/>
+                    <DataGridTextColumn Header="Allowances" Binding="{Binding allow_fmt}" Width="100"/>
+
+                    <!-- Gross Earnings -->
+                    <DataGridTextColumn Header="Gross Earnings" Binding="{Binding gross_fmt}" FontWeight="Bold" Width="120"/>
+
+                    <!-- Deductions -->
+                    <DataGridTextColumn Header="Advance" Binding="{Binding advance_fmt}" Width="95"/>
+                    <DataGridTextColumn Header="Loan" Binding="{Binding loan_fmt}" Width="95"/>
+                    <DataGridTextColumn Header="Other Deductions" Binding="{Binding other_ded_fmt}" Width="120"/>
+                    <DataGridTextColumn Header="Employee EPF (8%)" Binding="{Binding emp_epf_fmt}" Width="130"/>
+                    <DataGridTextColumn Header="Total Deductions" Binding="{Binding tot_ded_fmt}" FontWeight="Bold" Width="130"/>
+
+                    <!-- Net Salary -->
+                    <DataGridTextColumn Header="Net Salary" Binding="{Binding net_fmt}" FontWeight="Bold" Foreground="#2563EB" Width="130"/>
+
+                    <!-- Employer Contributions -->
+                    <DataGridTextColumn Header="Employer EPF (12%)" Binding="{Binding empr_epf_fmt}" Width="135"/>
+                    <DataGridTextColumn Header="Employer ETF (3%)" Binding="{Binding empr_etf_fmt}" Width="130"/>
+                    <DataGridTextColumn Header="Total Contribution" Binding="{Binding tot_cont_fmt}" Width="135"/>
+
+                    <!-- Details Action -->
+                    <DataGridTemplateColumn Header="Action" Width="80">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Button Content="Details" Click="BtnViewDetail_Click" Style="{StaticResource OutlineBtn}" Padding="6,2" FontSize="11"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Border>
+
+        <!-- Summary Totals Footer Card -->
+        <Border Grid.Row="2" Style="{StaticResource CardStyle}" Padding="16,12" Margin="0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="Total Gross Payroll:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                    <TextBlock x:Name="TxtTotalGross" Text="Rs. 0.00" FontSize="16" FontWeight="Bold" Foreground="{StaticResource TextMainBrush}"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="Total Deductions (Employee):" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                    <TextBlock x:Name="TxtTotalDeductions" Text="Rs. 0.00" FontSize="16" FontWeight="Bold" Foreground="{StaticResource DangerBrush}"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="Total Net Payable:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                    <TextBlock x:Name="TxtTotalNet" Text="Rs. 0.00" FontSize="18" FontWeight="Bold" Foreground="{StaticResource PrimaryBrush}"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="3">
+                    <TextBlock Text="Total Employer Cost (EPF+ETF):" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"/>
+                    <TextBlock x:Name="TxtTotalEmployer" Text="Rs. 0.00" FontSize="16" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

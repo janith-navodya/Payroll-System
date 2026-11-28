@@ -1,111 +1,206 @@
-# SRI LANKAN PAYROLL MANAGEMENT SYSTEM
-### Professional Offline Windows Desktop Application
+# Professional Sri Lankan Payroll & Attendance Management System (V1.0)
 
-A streamlined, modern, and reliable offline Windows desktop application tailored specifically for Sri Lankan institutes, offices, and small-to-medium businesses managing approximately 20–25 employees.
-
-Designed for ordinary office staff with a simple, beautiful, and intuitive interface that eliminates unnecessary complexity while maintaining 100% adherence to Sri Lankan statutory rules (EPF 8%/12%, ETF 3%, APIT Inland Revenue tax brackets, and the Payment of Gratuity Act).
+A modern, high-performance, and reliable Windows Desktop Payroll Management System tailored for institutions and businesses with 20–25 employees. Built with native C# .NET WPF for the frontend and a decoupled Python backend for exact financial and attendance calculations, backed by SQLite.
 
 ---
 
-## Key Highlights
+## 1. System Architecture
 
-- **Tailored for 20–25 Employees:** Clear, clean workflows designed for non-technical office staff.
-- **6 Clean Main Sections:**
-  1. **Dashboard:** 4 essential summary cards, quick action shortcuts, and recent operational activity logs.
-  2. **Employees:** Clean employee list with instant search, quick Add Employee modal, and a comprehensive 4-tab employee detail viewer.
-  3. **Attendance:** Daily IN/OUT punch logging with automated late and overtime calculation, color-coded status badges, and monthly attendance summaries.
-  4. **Salary & Payroll:** Unified 6-in-1 calculation console with integrated bonuses, allowances, salary advances, loan deductions, EPF/ETF contributions, live totals bar, and immutable finalization.
-  5. **Reports:** Single-page reporting hub offering 7 clear report options, instant on-screen previews, and one-click Excel and PDF exports.
-  6. **Settings:** Grouped into 4 clean categories: Company Information, Working Time Defaults, Statutory Rates, and Offline Database Management.
-- **100% Offline Durability:** Runs locally on Windows 10 & 11 without requiring internet connectivity, web servers, or cloud dependencies.
-- **Sri Lankan Statutory Precision:**
-  - EPF Employee (8%) & EPF Employer (12%)
-  - ETF Employer (3%, with 0% employee deduction)
-  - APIT tax calculations per progressive Inland Revenue Department brackets
-  - 25-day divisor daily and hourly wage calculations with exact Decimal arithmetic
-- **Windows Executable:** Distributed as a standalone desktop application (`PayrollManagement.exe`) requiring no Python setup for end-users.
+The application adopts a clean, decoupled architecture:
 
----
-
-## 6 Main Sections Overview
-
-### 1. Dashboard
-- **Current Period Banner:** Displays active payroll cycle dates clearly.
-- **4 Summary KPI Cards:**
-  - Total Active Employees
-  - Today's Present Employees
-  - Current Month Basic Salary Total
-  - Estimated Net Salary Payable
-- **Quick Actions:** Single-click buttons to Add Employee, Mark Attendance, Calculate Salary, and Export Salary Sheet.
-- **Recent Activities:** Tracks latest additions, attendance updates, and payroll runs.
-
-### 2. Employees
-- Clean table displaying: Employee ID, Full Name, Basic Salary, EPF Number, Contact Number, Status (Active/Inactive), and Actions (View / Edit / Deactivate).
-- Real-time search filter by Name, Employee ID, or NIC.
-- Simple **[ + ADD EMPLOYEE ]** modal dialog covering essential fields with EPF uniqueness protection.
-- 4-tab Employee Profile dialog:
-  1. *Personal Details* (Name, ID, NIC, Contact, Address, Joined Date, Designation, Status)
-  2. *Salary Details* (Basic Salary, Bank Name, Account Number, Branch, EPF Member Number)
-  3. *Attendance History* (Monthly punch logs and late/OT summary)
-  4. *Salary History* (Past salaries received with net pay breakdown)
-
-### 3. Attendance
-- Calendar date picker with **[ TODAY ]**, **[ ◀ PREVIOUS DAY ]**, and **[ NEXT DAY ▶ ]** navigation.
-- Single editable table showing: Employee, Scheduled IN, Actual IN, Scheduled OUT, Actual OUT, Late (Min), OT (Min), and Status.
-- Visual status indicators: Present (Green), Late (Orange), Absent (Red), Leave (Blue), Holiday (Grey).
-- Real-time auto-calculation of Late Minutes and OT Minutes upon entering actual punch times.
-- **[ ⚡ FAST FILL: ALL PRESENT ]** button to quickly log standard working hours for ordinary days.
-- Full Monday-to-Sunday support without forced Sunday offs.
-- **[ 📅 VIEW MONTHLY ATTENDANCE ]** dialog displaying total days present, absent, late, and OT hours for the month.
-
-### 4. Salary & Payroll
-- All-in-one console combining salary calculation, bonuses, allowances, salary advances, loans, EPF, ETF, and finalization.
-- Support for calendar months and flexible custom dates (e.g. 10 May – 10 June).
-- Sub-tabs:
-  1. *Payroll Calculation & Summary:* 17-column comprehensive salary breakdown with live sticky totals bar.
-  2. *Bonuses & Allowances:* Quick entry and management of festival bonuses, attendance allowances, and special allowances.
-  3. *Advances & Loans:* Salary advance issuance and multi-instalment loan tracking with balance settlements.
-- **[ 🧮 CALCULATE SALARY ]**, **[ 🔒 FINALIZE PAYROLL ]** (with confirmation dialog and period lock), and **[ 📊 EXPORT EXCEL ]**.
-
-### 5. Reports
-- Clean 7-option reporting center:
-  1. **Final Monthly Salary Excel:** Complete institution salary sheet with Basic, OT, Allowances, Deductions, EPF, ETF, Net Salary, formula totals, and signature blocks.
-  2. **Attendance Report:** Monthly summary of present days, absent days, late minutes, and OT hours.
-  3. **Individual Employee Salary History:** Historical salary records for selected or all employees.
-  4. **Overtime Report:** Overtime hours, hourly rates, and total OT amounts.
-  5. **Late Deduction Report:** Late minutes, deduction rates, and total deductions.
-  6. **EPF / ETF Summary:** Statutory contributions schedule with member numbers ready for C-Form and ETF remittance.
-  7. **Individual Payslip PDF:** Professional printable PDF payslips with bilingual headers and signature lines.
-- Instant on-screen report preview and one-click **[ 📊 EXPORT EXCEL ]** and **[ 📄 EXPORT PDF / PRINT ]** buttons.
-
-### 6. Settings
-- Exactly 4 clean configuration groups:
-  - **Group A (Company Information):** Name, Address, Phone, Email, Logo, EPF Employer Number, ETF Remittance Reference.
-  - **Group B (Working Time):** Shift Start/End times, Working Hours per day, 25-day divisor, OT multiplier (1.5x), Late deduction multiplier (1.0x), Grace period (5 mins).
-  - **Group C (Statutory Rates):** EPF Employee 8%, EPF Employer 12%, ETF Employer 3%, APIT tax brackets and exemption threshold.
-  - **Group D (Database Management):** Manual Backup Database Now, Restore Database, Open Backup Folder, and Last Backup Date/Time tracking.
-
----
-
-## Running the Application
-
-### Running Standalone Executable (Windows)
-1. Go to `dist/PayrollManagement/`.
-2. Double-click `PayrollManagement.exe`.
-3. The software opens in maximized window mode.
-
-### Running from Python Source
-```powershell
-pip install -r requirements.txt
-python -m payroll_app.main
+```
++--------------------------------------------------------------+
+|                    C# .NET WPF Frontend                      |
+| (Native Windows desktop UI, responsive layout, full-screen)  |
++------------------------------+-------------------------------+
+                               |  Local JSON REST API (Loopback)
+                               v
++--------------------------------------------------------------+
+|                     Python 3.x Backend                       |
+|   (Financial Decimal precision, Statutory EPF/ETF engines,   |
+|     attendance timings, Excel/PDF reporting, auto-backup)    |
++------------------------------+-------------------------------+
+                               |  WAL mode, transactions, safety
+                               v
++--------------------------------------------------------------+
+|                     SQLite Local Database                    |
+|      (Stored locally in %APPDATA%\SriLankanPayroll\data)      |
++--------------------------------------------------------------+
 ```
 
-### Running Automated Tests
+### Technology Stack
+- **Frontend**: C# with .NET Windows Presentation Foundation (WPF).
+  - Modern, responsive desktop components using Grid, StackPanel, and DataGrid layouts.
+  - Full-screen by default (`WindowState="Maximized"`).
+  - Clean styling with modern enterprise palette: Primary `#2563EB`, Sidebar `#172554`, Background `#F5F7FB`.
+  - Zero browser dependencies and zero Tkinter/PyQt layout glitches.
+- **Backend**: Python 3.13.
+  - Decimal-based arithmetic (`ROUND_HALF_UP`) for financial precision.
+  - Decoupled calculations: changing UI colors, buttons, or screens never affects calculations.
+  - Local HTTP REST server on loopback (`http://127.0.0.1:54321`) without requiring an internet connection.
+- **Database**: SQLite 3.
+  - Stored safely in local `%APPDATA%\SriLankanPayroll\data\payroll.db`.
+  - Automatic pre-migration and pre-restore snapshots.
+  - Preserves employee history and historical payroll snapshots.
+
+---
+
+## 2. Core Modules
+
+The application navigation is streamlined to **ONLY** 6 sections:
+
+1. **Dashboard**:
+   - Total active registered employees.
+   - Real-time today's attendance count.
+   - Current active/draft payroll period with status indicator.
+   - Last finalized payroll total net payout summary.
+   - 4 Quick-Action buttons: *Add Employee*, *Enter Attendance*, *Process Payroll*, *View Reports*.
+
+2. **Employees**:
+   - Search by name, employee number, or NIC number.
+   - Filter by status (*Active* / *Inactive*).
+   - Add and edit employee details (ID, Full Name, NIC, Contact, Address, Designation, Joining Date, Basic Salary, Bank details).
+   - Deactivate employees safely without deleting historical payroll or attendance records.
+   - Employee History viewer showing past 30 days attendance and historical payslips.
+
+3. **Attendance**:
+   - Single-screen daily attendance table for all active employees.
+   - Date picker to view or enter past/present attendance.
+   - Manual entry of *In Time* and *Out Time* (supports 24-hr `HH:MM` and 12-hr AM/PM).
+   - Auto-calculation of:
+     - **Late Minutes**: Arriving after standard start time (Default: 8:00 AM).
+     - **Working Hours**: Total hours worked.
+     - **Overtime Hours**: Working beyond scheduled end time (Default: 5:00 PM).
+   - "Fill All On-Time (08:00 - 17:00)" quick-action button for rapid data entry.
+   - Direct batch save with database transaction safety.
+
+4. **Payroll Processing**:
+   - **Flexible Payroll Periods**: Custom date ranges (e.g., `2026-05-10` to `2026-06-10`).
+   - **Configurable Working Days Divisor**: 25, 26, or any authorized user-entered divisor.
+   - Complete 20-column salary sheet table with horizontal scroll and totals row:
+     - Basic Salary, OT Hours, OT Amount, Late Minutes, Late Deduction.
+     - Attendance Bonus, Other Bonuses, Allowances, Gross Earnings.
+     - Advance Deductions, Loan Installments, Other Deductions, Employee EPF (8%).
+     - Total Deductions, Net Salary.
+     - Employer EPF (12%), Employer ETF (3%), Total Contributions.
+   - Detailed calculation breakdown dialog for each employee showing exact rate formulas.
+   - Loan remaining balance reduction upon approval.
+   - Freeze and lock snapshots upon approval.
+   - Professional Excel export matching approved payroll.
+
+5. **Reports**:
+   - Payroll Summary Statement.
+   - EPF/ETF Statutory Remittance Summary.
+   - Attendance Summary (Present days, total hours, late minutes, OT hours).
+   - Late Attendance Report & Overtime Report.
+   - Advances & Loans Report (with remaining balances).
+   - Bonuses & Allowances Report.
+   - Individual Employee PDF Payslip generation (using ReportLab).
+   - Excel export for all report types.
+
+6. **Settings**:
+   - **Company Settings**: Institution Name, Registration Number, Address, Contact, EPF Employer Number, Currency.
+   - **Working Time Settings**: Standard Shift Start (`08:00`), Shift End (`17:00`), Shift Hours (`8.0`), Overtime Multiplier (`1.5`).
+   - **Statutory EPF & ETF Settings**:
+     - Standard Sri Lankan statutory mode (Employee EPF 8%, Employer EPF 12%, Employer ETF 3%). Employer contributions are never deducted from employee net salary.
+     - Custom arrangement mode (custom percentages clearly labeled as custom).
+   - **Database & Backup**:
+     - Backup Database Now (creates timestamped snapshot in `backups/`).
+     - Restore from Backup (automatically creates pre-restore safety copy first).
+     - Live list of backups with file sizes and timestamps.
+
+---
+
+## 3. Mathematical & Statutory Calculation Formulas
+
+Let:
+$$\text{Basic Salary} = \text{Monthly Basic Salary}$$
+$$\text{Working Days} = \text{Configured Working Days Divisor (e.g. 25)}$$
+$$\text{Shift Hours} = 8.0 \text{ hours}$$
+
+1. **Salary per Day**:
+   $$\text{Daily Rate} = \frac{\text{Basic Salary}}{\text{Working Days}}$$
+
+2. **Salary per Hour**:
+   $$\text{Hourly Rate} = \frac{\text{Daily Rate}}{\text{Shift Hours}}$$
+
+3. **Salary per Minute**:
+   $$\text{Minute Rate} = \frac{\text{Hourly Rate}}{60}$$
+
+4. **Late Deduction**:
+   $$\text{Late Deduction} = \text{Total Late Minutes} \times \text{Minute Rate}$$
+
+5. **Overtime Payment**:
+   $$\text{OT Rate} = \text{Hourly Rate} \times \text{OT Multiplier (1.5)}$$
+   $$\text{OT Payment} = \text{Total OT Hours} \times \text{OT Rate}$$
+
+6. **Statutory Contributions (Sri Lanka)**:
+   - $\text{Employee EPF (8\%)} = \text{EPF Base} \times 0.08$ (Deducted from Employee)
+   - $\text{Employer EPF (12\%)} = \text{EPF Base} \times 0.12$ (Paid by Employer, NOT deducted from Employee)
+   - $\text{Employer ETF (3\%)} = \text{ETF Base} \times 0.03$ (Paid by Employer, NOT deducted from Employee)
+   - $\text{Total Contributions} = \text{Employee EPF} + \text{Employer EPF} + \text{Employer ETF}$
+
+7. **Net Payable Salary**:
+   $$\text{Gross Earnings} = \text{Basic Salary} + \text{OT Amount} + \text{Bonuses} + \text{Allowances}$$
+   $$\text{Total Deductions} = \text{Late Deduction} + \text{Advance} + \text{Loan Installment} + \text{Other Deductions} + \text{Employee EPF}$$
+   $$\text{Net Salary} = \text{Gross Earnings} - \text{Total Deductions}$$
+
+---
+
+## 4. Automated Test Verification
+
+Automated test suite (`V0.1/backend/tests/run_all_tests.py`) runs 15 comprehensive tests covering all required formulas and workflows:
+
+```
+test_01_salary_per_day .................................................... ok
+test_02_salary_per_hour ................................................... ok
+test_03_salary_per_minute ................................................. ok
+test_04_late_deduction .................................................... ok
+test_05_overtime_calculation .............................................. ok
+test_06_advance_deductions ................................................ ok
+test_07_loan_installment_calculations ..................................... ok
+test_08_bonus_calculations ................................................ ok
+test_09_allowance_calculations ............................................ ok
+test_10_epf_calculations .................................................. ok
+test_11_etf_calculations .................................................. ok
+test_12_net_salary_calculation ............................................ ok
+test_13_payroll_period_date_filtering ..................................... ok
+test_14_excel_export_totals ............................................... ok
+test_15_complete_application_workflow ..................................... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 2.139s
+OK (All passed)
+```
+
+To run the tests:
 ```powershell
-python -m unittest discover -s payroll_app/tests -t .
+python "V0.1/backend/tests/run_all_tests.py"
 ```
 
 ---
 
-## License & Compliance
-Built in compliance with the Shop and Office Employees Act, Wages Boards Ordinance, EPF Act No. 15 of 1958, ETF Act No. 46 of 1980, and Inland Revenue Department (IRD) APIT regulations of Sri Lanka.
+## 5. Running the Application
+
+### Option A: Direct Windows Desktop Launch
+Run `V0.1/dist/PayrollSystem/PayrollManagement.exe` or double-click `LaunchPayrollSystem.vbs`.
+
+The application automatically:
+1. Verifies the local Python calculation server.
+2. Launches `backend/server.py` on loopback `127.0.0.1:54321`.
+3. Opens the maximized native WPF desktop window.
+4. Safely closes the backend process when the application exits.
+
+### Option B: Building from Source
+Using MSBuild:
+```powershell
+& "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\MSBuild\Current\Bin\MSBuild.exe" "V0.1\frontend\PayrollManagement.csproj" /p:Configuration=Release
+```
+
+---
+
+## 6. Safe Database Location & Backups
+
+- **Live Database**: `%APPDATA%\SriLankanPayroll\data\payroll.db`
+- **Automatic Backups**: `%APPDATA%\SriLankanPayroll\backups\payroll_backup_<timestamp>.db`
+- **Safety Pre-Restore Guarantee**: Restoring any backup creates a safety copy of the current database before replacement.

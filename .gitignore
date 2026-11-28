@@ -2,15 +2,36 @@
 __pycache__/
 *.py[cod]
 *$py.class
+*.pyc
 
-# PyInstaller temporary build artifacts
-build/
-dist/
-*.spec.bak
-
-# Local runtime data & caches
-.payroll_data/
-wheels/
+# Local SQLite databases (Protect live and employee data)
 *.db
+*.sqlite
+*.sqlite3
+original_payroll_backup.db
+*.db-wal
+*.db-shm
+
+# Visual Studio & MSBuild build artifacts
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+packages/
+
+# Python virtual environment
+.venv/
+venv/
+env/
+ENV/
+
+# OS and Temporary files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.tmp
 *.log
-.pytest_cache/

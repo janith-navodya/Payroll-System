@@ -1,0 +1,58 @@
+<Window x:Class="PayrollManagement.Dialogs.DeductionDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Add Employee Deduction"
+        Width="500" Height="480"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="{StaticResource BackgroundBrush}">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Margin="0,0,0,16">
+            <StackPanel>
+                <TextBlock Text="Add Deduction or Loan" FontSize="18" FontWeight="Bold" Foreground="{StaticResource TextMainBrush}"/>
+                <TextBlock Text="Record advance, loan installment, or miscellaneous deduction" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0"/>
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="0,0,0,16">
+            <StackPanel>
+                <!-- Employee Selection -->
+                <TextBlock Text="Select Employee *" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                <ComboBox x:Name="CmbEmployees" Height="36" Margin="0,0,0,12"/>
+
+                <!-- Category Selection -->
+                <TextBlock Text="Deduction Category *" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                <ComboBox x:Name="CmbCategory" SelectionChanged="CmbCategory_SelectionChanged" Height="36" Margin="0,0,0,12">
+                    <ComboBoxItem Content="Advance Money" IsSelected="True"/>
+                    <ComboBoxItem Content="Loan Installments"/>
+                    <ComboBoxItem Content="Other Deductions"/>
+                </ComboBox>
+
+                <!-- Amount -->
+                <TextBlock Text="Deduction Amount (LKR) *" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                <TextBox x:Name="TxtAmount" Margin="0,0,0,12"/>
+
+                <!-- Total Loan Principal (Visible only for Loan Installments) -->
+                <StackPanel x:Name="PnlTotalLoan" Visibility="Collapsed" Margin="0,0,0,12">
+                    <TextBlock Text="Total Loan Principal (LKR)" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                    <TextBox x:Name="TxtTotalLoan" Text="0.00"/>
+                </StackPanel>
+
+                <!-- Description / Reference -->
+                <TextBlock Text="Description / Reference" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                <TextBox x:Name="TxtDescription"/>
+            </StackPanel>
+        </Border>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Cancel" Click="BtnCancel_Click" Style="{StaticResource OutlineBtn}" Width="90" Margin="0,0,10,0"/>
+            <Button Content="Save Deduction" Click="BtnSave_Click" Style="{StaticResource PrimaryBtn}" Width="130"/>
+        </StackPanel>
+    </Grid>
+</Window>

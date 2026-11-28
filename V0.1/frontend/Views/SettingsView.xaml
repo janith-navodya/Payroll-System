@@ -1,0 +1,203 @@
+<UserControl x:Class="PayrollManagement.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             mc:Ignorable="d" 
+             d:DesignHeight="800" d:DesignWidth="1050">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="0,0,0,24">
+            <!-- 1. Company Settings Card -->
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Company &amp; Institution Profile" FontSize="16" FontWeight="Bold" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,14"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Company Name -->
+                        <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,12">
+                            <TextBlock Text="Institution / Company Name" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                            <TextBox x:Name="TxtCompanyName"/>
+                        </StackPanel>
+
+                        <!-- EPF Employer Number -->
+                        <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,12">
+                            <TextBlock Text="Employer EPF Registration Number" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                            <TextBox x:Name="TxtCompanyEpfNo"/>
+                        </StackPanel>
+
+                        <!-- Address -->
+                        <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,0,12">
+                            <TextBlock Text="Address" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                            <TextBox x:Name="TxtCompanyAddress"/>
+                        </StackPanel>
+
+                        <!-- Phone -->
+                        <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,0,12">
+                            <TextBlock Text="Contact Number" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                            <TextBox x:Name="TxtCompanyPhone"/>
+                        </StackPanel>
+
+                        <!-- Currency -->
+                        <StackPanel Grid.Row="2" Grid.Column="0">
+                            <TextBlock Text="Payroll Currency Code" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                            <TextBox x:Name="TxtCurrency" Text="LKR"/>
+                        </StackPanel>
+                        <StackPanel Grid.Row="2" Grid.Column="2">
+                            <TextBlock Text="Currency Symbol" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                            <TextBox x:Name="TxtCurrencySymbol" Text="Rs."/>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- 2. Working Time & Schedule Settings Card -->
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Working Time &amp; Attendance Schedule" FontSize="16" FontWeight="Bold" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,14"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Start Time -->
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Standard Shift Start (HH:MM)" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                            <TextBox x:Name="TxtShiftStart" Text="08:00"/>
+                            <TextBlock Text="Arrival after this = late minutes" Foreground="#94A3B8" FontSize="10" Margin="0,2,0,0"/>
+                        </StackPanel>
+
+                        <!-- End Time -->
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Standard Shift End (HH:MM)" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                            <TextBox x:Name="TxtShiftEnd" Text="17:00"/>
+                            <TextBlock Text="Departure after this = OT hours" Foreground="#94A3B8" FontSize="10" Margin="0,2,0,0"/>
+                        </StackPanel>
+
+                        <!-- OT Multiplier -->
+                        <StackPanel Grid.Column="4">
+                            <TextBlock Text="Overtime Multiplier" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                            <TextBox x:Name="TxtOtMultiplier" Text="1.5"/>
+                            <TextBlock Text="Default: 1.5x Hourly Rate" Foreground="#94A3B8" FontSize="10" Margin="0,2,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- 3. Statutory & Calculation Settings Card -->
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Statutory EPF &amp; ETF Contribution Rates" FontSize="16" FontWeight="Bold" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,14"/>
+
+                    <!-- Mode Toggle -->
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                        <RadioButton x:Name="RbStatutoryStandard" Content="Standard Sri Lankan Statutory Configuration (Recommended)" IsChecked="True" Checked="RbStatutory_Checked" FontWeight="SemiBold" Margin="0,0,24,0"/>
+                        <RadioButton x:Name="RbStatutoryCustom" Content="Custom Institution Arrangement" Checked="RbStatutory_Checked" FontWeight="SemiBold"/>
+                    </StackPanel>
+
+                    <!-- Standard Sri Lankan Box -->
+                    <Border x:Name="PnlStandardStatutory" Background="#F0FDF4" BorderBrush="#BBF7D0" BorderThickness="1" CornerRadius="6" Padding="16" Margin="0,0,0,12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="16"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="16"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Employee EPF Contribution" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                                <TextBox x:Name="TxtEmpEpfRate" Text="8.0"/>
+                                <TextBlock Text="Deducted from employee salary" Foreground="{StaticResource TextSecondaryBrush}" FontSize="11" Margin="0,2,0,0"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Employer EPF Contribution" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                                <TextBox x:Name="TxtEmprEpfRate" Text="12.0"/>
+                                <TextBlock Text="Paid by employer (NOT deducted)" Foreground="{StaticResource SuccessBrush}" FontSize="11" Margin="0,2,0,0"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="Employer ETF Contribution" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,4"/>
+                                <TextBox x:Name="TxtEmprEtfRate" Text="3.0"/>
+                                <TextBlock Text="Paid by employer (NOT deducted)" Foreground="{StaticResource SuccessBrush}" FontSize="11" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Custom Arrangement Box -->
+                    <Border x:Name="PnlCustomStatutory" Visibility="Collapsed" Background="#FEF3C7" BorderBrush="#FDE68A" BorderThickness="1" CornerRadius="6" Padding="16" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="⚠️ Custom Arrangement Mode: This arrangement will be clearly labeled as non-standard in exported statements." Foreground="#B45309" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="16"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="16"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Custom Employee Deduction %" FontWeight="SemiBold" FontSize="12" Margin="0,0,0,4"/>
+                                    <TextBox x:Name="TxtCustomEmpDeduction" Text="8.0"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Custom Employer Contribution %" FontWeight="SemiBold" FontSize="12" Margin="0,0,0,4"/>
+                                    <TextBox x:Name="TxtCustomEmprContrib" Text="12.0"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Text="Custom Secondary Rate %" FontWeight="SemiBold" FontSize="12" Margin="0,0,0,4"/>
+                                    <TextBox x:Name="TxtCustomSecRate" Text="3.0"/>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Save Settings Button -->
+                    <Button Click="BtnSaveSettings_Click" Content="Save Configuration" Style="{StaticResource PrimaryBtn}" HorizontalAlignment="Right" Width="160"/>
+                </StackPanel>
+            </Border>
+
+            <!-- 4. Database & Backup Safety Card -->
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Database &amp; Backup Safety" FontSize="16" FontWeight="Bold" Foreground="{StaticResource TextMainBrush}" Margin="0,0,0,14"/>
+
+                    <DockPanel LastChildFill="True" Margin="0,0,0,12">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button Click="BtnCreateBackup_Click" Content="💾 Create Backup Now" Style="{StaticResource SuccessBtn}" Margin="0,0,10,0"/>
+                            <Button Click="BtnRestoreBackup_Click" Content="↺ Restore from Backup" Style="{StaticResource OutlineBtn}"/>
+                        </StackPanel>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Current Local Database:" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
+                            <TextBlock x:Name="TxtDbPath" Text="C:\Users\...\payroll.db" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}"/>
+                        </StackPanel>
+                    </DockPanel>
+
+                    <!-- Recent Backups Table -->
+                    <TextBlock Text="Available Local Backups:" FontWeight="SemiBold" FontSize="12" Foreground="{StaticResource TextMainBrush}" Margin="0,10,0,6"/>
+                    <DataGrid x:Name="GridBackups" Height="140" BorderThickness="1" BorderBrush="{StaticResource BorderBrush}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Backup File" Binding="{Binding filename}" Width="300"/>
+                            <DataGridTextColumn Header="Size (KB)" Binding="{Binding size_kb}" Width="100"/>
+                            <DataGridTextColumn Header="Created Date &amp; Time" Binding="{Binding modified}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
