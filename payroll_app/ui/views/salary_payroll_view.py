@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 )
 from PySide6.QtCore import Qt, QDate
 from ...core.config import format_currency
+from ...engines.salary_engine import round_currency, to_decimal
 from ...database.connection import DatabaseManager
 from ...services.payroll_service import PayrollService
 from ...services.loan_service import LoanService
