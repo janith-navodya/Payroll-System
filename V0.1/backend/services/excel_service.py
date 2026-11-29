@@ -13,16 +13,17 @@ class ExcelService:
         """
         Exports final payroll sheet matching user requirements into a professional Excel workbook.
         """
-        # Load payroll data
-        approved_data = PayrollService.get_approved_payroll(period_id)
-        if not approved_data:
-            # If not yet approved, use preview
-            calc_data = PayrollService.calculate_payroll_preview(period_id)
-            period = calc_data["period"]
-            rows = calc_data["rows"]
-        else:
-            period = approved_data["period"]
-            rows = approved_data["rows"]
+        # Always calculate real-time live payroll data so exported Excel matches the screen and latest database records 100%
+        calc_data = PayrollService.calculate_payroll_preview(period_id)
+        period = calc_data["period"]
+        rows = calc_data["rows"]
+
+        # Keep approved snapshot in sync if period was marked Approved
+        if period.get("status") == "Approved":
+            try:
+                PayrollService.approve_payroll(period_id, approved_by="Realtime Auto-Sync")
+            except Exception:
+                pass
 
         conn = get_connection()
         comp = conn.execute("SELECT * FROM companies LIMIT 1").fetchone()

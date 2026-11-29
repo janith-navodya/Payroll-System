@@ -224,7 +224,8 @@ class PayrollService:
         conn = get_connection()
         try:
             with conn:
-                # 1. Insert or update payroll_runs
+                # 1. Clean previous run & details for this period
+                conn.execute("DELETE FROM payroll_details WHERE run_id IN (SELECT id FROM payroll_runs WHERE period_id = ?)", (period_id,))
                 conn.execute("DELETE FROM payroll_runs WHERE period_id = ?", (period_id,))
                 cur = conn.execute("""
                     INSERT INTO payroll_runs (
