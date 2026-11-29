@@ -189,6 +189,12 @@ namespace PayrollManagement.Views
             LoadActiveReport();
         }
 
+        private void CmbReportPeriod_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (!isLoaded || CmbReportPeriod == null) return;
+            LoadActiveReport();
+        }
+
         private void BtnViewReport_Click(object sender, RoutedEventArgs e)
         {
             LoadActiveReport();
@@ -222,15 +228,16 @@ namespace PayrollManagement.Views
                 var data = res["data"] as Dictionary<string, object>;
                 if (data != null)
                 {
+                    string title = data.ContainsKey("title") && data["title"] != null ? data["title"].ToString() : "Report Results";
                     if (TxtReportTitle != null)
                     {
-                        TxtReportTitle.Text = data.ContainsKey("title") ? data["title"].ToString() : "Report Results";
+                        TxtReportTitle.Text = title;
                     }
 
+                    DataTable dt = new DataTable();
                     if (data.ContainsKey("rows"))
                     {
                         var rows = data["rows"] as System.Collections.ArrayList;
-                        DataTable dt = new DataTable();
                         if (rows != null && rows.Count > 0)
                         {
                             var first = rows[0] as Dictionary<string, object>;
@@ -263,9 +270,16 @@ namespace PayrollManagement.Views
                                 }
                             }
                         }
-                        GridReport.ItemsSource = null;
-                        GridReport.ItemsSource = dt.DefaultView;
+                        else
+                        {
+                            if (TxtReportTitle != null)
+                            {
+                                TxtReportTitle.Text = title + "  —  (No records found for this period)";
+                            }
+                        }
                     }
+                    GridReport.ItemsSource = null;
+                    GridReport.ItemsSource = dt.DefaultView;
                 }
             }
         }

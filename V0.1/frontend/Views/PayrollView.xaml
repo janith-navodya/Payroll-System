@@ -74,8 +74,8 @@
 
         <!-- Complete Salary Sheet Table with Frozen Header Columns & Smooth Scrolling -->
         <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="0" Margin="0,0,0,16">
-            <DataGrid x:Name="GridPayrollSheet" BorderThickness="0" CanUserAddRows="False" AutoGenerateColumns="False" SelectionMode="Single"
-                      FrozenColumnCount="2" ScrollViewer.CanContentScroll="True" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto">
+            <DataGrid x:Name="GridPayrollSheet" BorderThickness="0" CanUserAddRows="False" AutoGenerateColumns="False" SelectionMode="Single" IsReadOnly="True"
+                      FrozenColumnCount="2" ScrollViewer.CanContentScroll="False" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Emp ID" Binding="{Binding [employee_number]}" ElementStyle="{StaticResource CenterAlignedCell}" Width="95"/>
                     <DataGridTextColumn Header="Employee Name" Binding="{Binding [employee_name]}" ElementStyle="{StaticResource LeftAlignedCell}" Width="240"/>

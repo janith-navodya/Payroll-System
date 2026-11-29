@@ -197,6 +197,8 @@
             <Setter Property="Background" Value="{DynamicResource InputBgBrush}"/>
             <Setter Property="Foreground" Value="{DynamicResource TextMainBrush}"/>
             <Setter Property="CaretBrush" Value="{DynamicResource TextMainBrush}"/>
+            <Setter Property="SelectionBrush" Value="{StaticResource PrimaryDarkBrush}"/>
+            <Setter Property="SelectionOpacity" Value="0.6"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TextBox">
@@ -332,6 +334,9 @@
             <Setter Property="CanUserAddRows" Value="False"/>
             <Setter Property="SelectionMode" Value="Single"/>
             <Setter Property="SelectionUnit" Value="FullRow"/>
+            <Setter Property="ScrollViewer.CanContentScroll" Value="False"/>
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Auto"/>
+            <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto"/>
         </Style>
 
         <Style TargetType="DataGridColumnHeader">
@@ -390,6 +395,10 @@
                     <Setter Property="Background" Value="Transparent"/>
                     <Setter Property="Foreground" Value="White"/>
                 </Trigger>
+                <Trigger Property="IsFocused" Value="True">
+                    <Setter Property="Background" Value="Transparent"/>
+                    <Setter Property="BorderThickness" Value="0"/>
+                </Trigger>
                 <MultiTrigger>
                     <MultiTrigger.Conditions>
                         <Condition Property="IsSelected" Value="True"/>
@@ -407,17 +416,17 @@
             <Setter Property="OverridesDefaultStyle" Value="True"/>
             <Style.Triggers>
                 <Trigger Property="Orientation" Value="Horizontal">
-                    <Setter Property="Height" Value="10"/>
+                    <Setter Property="Height" Value="13"/>
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="{x:Type ScrollBar}">
                                 <Grid Background="{DynamicResource CardSubtleBrush}">
                                     <Track x:Name="PART_Track" IsDirectionReversed="False">
                                         <Track.Thumb>
-                                            <Thumb>
+                                            <Thumb MinWidth="45">
                                                 <Thumb.Template>
                                                     <ControlTemplate TargetType="{x:Type Thumb}">
-                                                        <Border Background="{DynamicResource ScrollbarThumbBrush}" CornerRadius="4" Margin="1,2,1,2"/>
+                                                        <Border Background="{DynamicResource ScrollbarThumbBrush}" CornerRadius="6" Margin="1,2,1,2"/>
                                                         <ControlTemplate.Triggers>
                                                             <Trigger Property="IsMouseOver" Value="True">
                                                                 <Setter Property="Background" Value="{StaticResource PrimaryBrush}"/>
@@ -437,17 +446,17 @@
                     </Setter>
                 </Trigger>
                 <Trigger Property="Orientation" Value="Vertical">
-                    <Setter Property="Width" Value="10"/>
+                    <Setter Property="Width" Value="13"/>
                     <Setter Property="Template">
                         <Setter.Value>
                             <ControlTemplate TargetType="{x:Type ScrollBar}">
                                 <Grid Background="{DynamicResource CardSubtleBrush}">
                                     <Track x:Name="PART_Track" IsDirectionReversed="True">
                                         <Track.Thumb>
-                                            <Thumb>
+                                            <Thumb MinHeight="45">
                                                 <Thumb.Template>
                                                     <ControlTemplate TargetType="{x:Type Thumb}">
-                                                        <Border Background="{DynamicResource ScrollbarThumbBrush}" CornerRadius="4" Margin="2,1,2,1"/>
+                                                        <Border Background="{DynamicResource ScrollbarThumbBrush}" CornerRadius="6" Margin="2,1,2,1"/>
                                                         <ControlTemplate.Triggers>
                                                             <Trigger Property="IsMouseOver" Value="True">
                                                                 <Setter Property="Background" Value="{StaticResource PrimaryBrush}"/>
@@ -474,6 +483,8 @@
             <Setter Property="Background" Value="{DynamicResource InputBgBrush}"/>
             <Setter Property="Foreground" Value="{DynamicResource TextMainBrush}"/>
             <Setter Property="CaretBrush" Value="{DynamicResource TextMainBrush}"/>
+            <Setter Property="SelectionBrush" Value="{StaticResource PrimaryDarkBrush}"/>
+            <Setter Property="SelectionOpacity" Value="0.6"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>

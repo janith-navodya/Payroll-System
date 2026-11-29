@@ -55,6 +55,23 @@ class ReportService:
     def get_report_data(report_type: str, period_id: Optional[int] = None, start_date: Optional[str] = None, end_date: Optional[str] = None) -> Dict[str, Any]:
         conn = get_connection()
         try:
+            period_name = ""
+            if period_id:
+                p_row = conn.execute("SELECT start_date, end_date, period_name FROM payroll_periods WHERE id = ?", (period_id,)).fetchone()
+                if p_row:
+                    start_date = start_date or p_row["start_date"]
+                    end_date = end_date or p_row["end_date"]
+                    period_name = p_row["period_name"]
+            elif not start_date or not end_date:
+                latest = conn.execute("SELECT id, start_date, end_date, period_name FROM payroll_periods ORDER BY start_date DESC LIMIT 1").fetchone()
+                if latest:
+                    period_id = latest["id"]
+                    start_date = start_date or latest["start_date"]
+                    end_date = end_date or latest["end_date"]
+                    period_name = latest["period_name"]
+
+            title_suffix = f" - {period_name} ({start_date} to {end_date})" if period_name else (f" ({start_date} to {end_date})" if start_date else "")
+
             if report_type == "payroll_summary":
                 if not period_id:
                     p = conn.execute("SELECT id FROM payroll_periods ORDER BY start_date DESC LIMIT 1").fetchone()
@@ -73,10 +90,10 @@ class ReportService:
                 rows = conn.execute("""
                     SELECT e.employee_number, e.full_name as employee_name,
                            count(a.id) as total_days_recorded,
-                           sum(CASE WHEN a.in_time IS NOT NULL THEN 1 ELSE 0 END) as present_days,
-                           sum(a.late_minutes) as total_late_minutes,
-                           round(sum(a.ot_hours), 2) as total_ot_hours,
-                           round(sum(a.working_hours), 2) as total_working_hours
+                           sum(CASE WHEN (a.in_time IS NOT NULL OR a.out_time IS NOT NULL) THEN 1 ELSE 0 END) as present_days,
+                           coalesce(sum(a.late_minutes), 0) as total_late_minutes,
+                           round(coalesce(sum(a.ot_hours), 0.0), 2) as total_ot_hours,
+                           round(coalesce(sum(a.working_hours), 0.0), 2) as total_working_hours
                     FROM employees e
                     LEFT JOIN attendance a ON e.id = a.employee_id AND a.attendance_date BETWEEN ? AND ?
                     WHERE e.employment_status = 'Active'
@@ -84,7 +101,7 @@ class ReportService:
                     ORDER BY e.employee_number ASC
                 """, (start_date or "2020-01-01", end_date or "2030-12-31")).fetchall()
                 return {
-                    "title": f"Attendance Summary ({start_date} to {end_date})",
+                    "title": f"Attendance Summary{title_suffix}",
                     "rows": [dict(r) for r in rows]
                 }
 
@@ -98,7 +115,7 @@ class ReportService:
                     ORDER BY a.attendance_date DESC, a.late_minutes DESC
                 """, (start_date or "2020-01-01", end_date or "2030-12-31")).fetchall()
                 return {
-                    "title": f"Late Attendance Report ({start_date} to {end_date})",
+                    "title": f"Late Attendance Report{title_suffix}",
                     "rows": [dict(r) for r in rows]
                 }
 
@@ -112,7 +129,7 @@ class ReportService:
                     ORDER BY a.attendance_date DESC, a.ot_hours DESC
                 """, (start_date or "2020-01-01", end_date or "2030-12-31")).fetchall()
                 return {
-                    "title": f"Overtime Hours Report ({start_date} to {end_date})",
+                    "title": f"Overtime Hours Report{title_suffix}",
                     "rows": [dict(r) for r in rows]
                 }
 
@@ -134,7 +151,7 @@ class ReportService:
                 query += " ORDER BY d.deduction_date DESC"
                 rows = conn.execute(query, params).fetchall()
                 return {
-                    "title": "Advances and Loans Report",
+                    "title": f"Advances and Loans Report{title_suffix}",
                     "rows": [dict(r) for r in rows]
                 }
 

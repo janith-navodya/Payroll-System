@@ -64,35 +64,35 @@
                 </Grid.RowDefinitions>
 
                 <DataGrid x:Name="GridDailyAttendance" Grid.Row="0" BorderThickness="0" CanUserAddRows="False" AutoGenerateColumns="False" SelectionMode="Single"
-                          FrozenColumnCount="2" ScrollViewer.CanContentScroll="True" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                          FrozenColumnCount="2" ScrollViewer.CanContentScroll="False" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Emp ID" Binding="{Binding [employee_number]}" ElementStyle="{StaticResource CenterCell}" IsReadOnly="True" Width="100"/>
-                        <DataGridTextColumn Header="Employee Name" Binding="{Binding [employee_name]}" ElementStyle="{StaticResource LeftCell}" IsReadOnly="True" Width="240"/>
-                        <DataGridTextColumn Header="Date" Binding="{Binding [attendance_date]}" ElementStyle="{StaticResource CenterCell}" IsReadOnly="True" Width="125"/>
+                        <DataGridTextColumn Header="Emp ID" Binding="{Binding [employee_number]}" ElementStyle="{StaticResource CenterCell}" IsReadOnly="True" Width="95"/>
+                        <DataGridTextColumn Header="Employee Name" Binding="{Binding [employee_name]}" ElementStyle="{StaticResource LeftCell}" IsReadOnly="True" Width="1.8*" MinWidth="180"/>
+                        <DataGridTextColumn Header="Date" Binding="{Binding [attendance_date]}" ElementStyle="{StaticResource CenterCell}" IsReadOnly="True" Width="120"/>
 
                         <!-- Manual IN Time Entry -->
-                        <DataGridTemplateColumn Header="In Time (HH:MM)" Width="140">
+                        <DataGridTemplateColumn Header="In Time (HH:MM)" Width="135">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBox Text="{Binding [in_time], UpdateSourceTrigger=LostFocus}" LostFocus="TxtTime_LostFocus" Height="30" TextAlignment="Center" VerticalContentAlignment="Center" VerticalAlignment="Center"/>
+                                    <TextBox Text="{Binding [in_time], UpdateSourceTrigger=LostFocus}" LostFocus="TxtTime_LostFocus" Height="30" TextAlignment="Center" VerticalContentAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource InputBgBrush}" Foreground="{DynamicResource TextMainBrush}" BorderBrush="{DynamicResource BorderBrush}"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
 
                         <!-- Manual OUT Time Entry -->
-                        <DataGridTemplateColumn Header="Out Time (HH:MM)" Width="140">
+                        <DataGridTemplateColumn Header="Out Time (HH:MM)" Width="135">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBox Text="{Binding [out_time], UpdateSourceTrigger=LostFocus}" LostFocus="TxtTime_LostFocus" Height="30" TextAlignment="Center" VerticalContentAlignment="Center" VerticalAlignment="Center"/>
+                                    <TextBox Text="{Binding [out_time], UpdateSourceTrigger=LostFocus}" LostFocus="TxtTime_LostFocus" Height="30" TextAlignment="Center" VerticalContentAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource InputBgBrush}" Foreground="{DynamicResource TextMainBrush}" BorderBrush="{DynamicResource BorderBrush}"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
 
                         <!-- Auto-calculated Working Hours -->
-                        <DataGridTextColumn Header="Working Hours" Binding="{Binding [working_hours], StringFormat={}{0:N2}}" ElementStyle="{StaticResource CenterCell}" IsReadOnly="True" Width="115"/>
+                        <DataGridTextColumn Header="Working Hours" Binding="{Binding [working_hours], StringFormat={}{0:N2}}" ElementStyle="{StaticResource CenterCell}" IsReadOnly="True" Width="110"/>
 
                         <!-- Auto-calculated Late Minutes -->
-                        <DataGridTemplateColumn Header="Late Minutes" Width="115">
+                        <DataGridTemplateColumn Header="Late Minutes" Width="110">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding [late_minutes]}" FontWeight="{Binding [late_font_weight]}" Foreground="{Binding [late_color]}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -101,7 +101,7 @@
                         </DataGridTemplateColumn>
 
                         <!-- Auto-calculated OT Hours -->
-                        <DataGridTemplateColumn Header="OT Hours" Width="110">
+                        <DataGridTemplateColumn Header="OT Hours" Width="105">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding [ot_hours], StringFormat={}{0:N2}}" FontWeight="{Binding [ot_font_weight]}" Foreground="{Binding [ot_color]}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -110,13 +110,13 @@
                         </DataGridTemplateColumn>
 
                         <!-- Status -->
-                        <DataGridTextColumn Header="Status" Binding="{Binding [attendance_status]}" ElementStyle="{StaticResource CenterCell}" Width="105"/>
+                        <DataGridTextColumn Header="Status" Binding="{Binding [attendance_status]}" ElementStyle="{StaticResource CenterCell}" IsReadOnly="True" Width="100"/>
 
                         <!-- Remarks -->
-                        <DataGridTemplateColumn Header="Remarks" Width="*">
+                        <DataGridTemplateColumn Header="Remarks" Width="2*" MinWidth="140">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBox Text="{Binding [remarks], UpdateSourceTrigger=LostFocus}" Height="30" VerticalContentAlignment="Center"/>
+                                    <TextBox Text="{Binding [remarks], UpdateSourceTrigger=LostFocus}" Height="30" VerticalContentAlignment="Center" Background="{DynamicResource InputBgBrush}" Foreground="{DynamicResource TextMainBrush}" BorderBrush="{DynamicResource BorderBrush}" Padding="8,0"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
