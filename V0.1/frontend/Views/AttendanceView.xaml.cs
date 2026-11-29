@@ -151,7 +151,18 @@ namespace PayrollManagement.Views
             DateTime targetDate = DpAttendanceDate.SelectedDate.HasValue ? DpAttendanceDate.SelectedDate.Value : DateTime.Today;
             var payload = new Dictionary<string, object>();
             payload["date"] = targetDate.ToString("yyyy-MM-dd");
-            payload["rows"] = attendanceRows;
+
+            var cleanRows = new List<Dictionary<string, object>>();
+            foreach (var r in attendanceRows)
+            {
+                var clean = new Dictionary<string, object>();
+                clean["employee_id"] = r.ContainsKey("employee_id") ? r["employee_id"] : 0;
+                clean["in_time"] = r.ContainsKey("in_time") && r["in_time"] != null ? r["in_time"].ToString().Trim() : "";
+                clean["out_time"] = r.ContainsKey("out_time") && r["out_time"] != null ? r["out_time"].ToString().Trim() : "";
+                clean["remarks"] = r.ContainsKey("remarks") && r["remarks"] != null ? r["remarks"].ToString().Trim() : "";
+                cleanRows.Add(clean);
+            }
+            payload["rows"] = cleanRows;
 
             var res = ApiClient.Post("/api/attendance/daily", payload);
             if (res != null && res.ContainsKey("success") && Convert.ToBoolean(res["success"]))
@@ -162,7 +173,12 @@ namespace PayrollManagement.Views
             }
             else
             {
-                string err = res != null && res.ContainsKey("error") ? res["error"].ToString() : "Failed to save attendance.";
+                string err = "Failed to save attendance.";
+                if (res != null)
+                {
+                    if (res.ContainsKey("error") && res["error"] != null) err = res["error"].ToString();
+                    else if (res.ContainsKey("message") && res["message"] != null) err = res["message"].ToString();
+                }
                 MessageBox.Show(err, "Save Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }

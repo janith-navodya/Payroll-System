@@ -191,6 +191,24 @@ class PayrollApiHandler(BaseHTTPRequestHandler):
                 EmployeeService.deactivate_employee(emp_id)
                 self._send_json({"success": True, "message": "Employee deactivated successfully"})
 
+            elif path == "/api/employees/delete" or path == "/api/employees/deactivate":
+                params = urllib.parse.parse_qs(url.query)
+                emp_id = int(params.get("id", [0])[0]) or int(body.get("id", 0))
+                if emp_id:
+                    EmployeeService.delete_employee(emp_id)
+                    self._send_json({"success": True, "message": "Employee deactivated successfully"})
+                else:
+                    self._send_json({"success": False, "error": "Employee id is required"}, 400)
+
+            elif path.startswith("/api/employees/"):
+                parts = path.split("/")
+                emp_id = int(parts[3])
+                ok = EmployeeService.update_employee(emp_id, body)
+                if ok:
+                    self._send_json({"success": True, "message": "Employee updated successfully"})
+                else:
+                    self._send_json({"success": False, "error": "Employee not found"}, 404)
+
             elif path == "/api/attendance/daily":
                 t_date = body.get("date")
                 rows = body.get("rows", [])
@@ -282,7 +300,13 @@ class PayrollApiHandler(BaseHTTPRequestHandler):
         url = urllib.parse.urlparse(self.path)
         path = url.path.rstrip("/")
         try:
-            if path.startswith("/api/deductions/"):
+            elif path.startswith("/api/employees/"):
+                parts = path.split("/")
+                emp_id = int(parts[3])
+                EmployeeService.delete_employee(emp_id)
+                self._send_json({"success": True, "message": "Employee removed/deactivated successfully"})
+
+            elif path.startswith("/api/deductions/"):
                 d_id = int(path.split("/")[3])
                 DeductionService.delete_deduction(d_id)
                 self._send_json({"success": True, "message": "Deduction deleted successfully"})

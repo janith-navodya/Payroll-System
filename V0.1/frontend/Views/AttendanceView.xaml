@@ -68,7 +68,7 @@
                     <DataGrid.Columns>
                         <DataGridTextColumn Header="Emp ID" Binding="{Binding [employee_number]}" ElementStyle="{StaticResource CenterCell}" IsReadOnly="True" Width="100"/>
                         <DataGridTextColumn Header="Employee Name" Binding="{Binding [employee_name]}" ElementStyle="{StaticResource LeftCell}" IsReadOnly="True" Width="240"/>
-                        <DataGridTextColumn Header="Date" Binding="{Binding [attendance_date]}" ElementStyle="{StaticResource CenterCell}" IsReadOnly="True" Width="110"/>
+                        <DataGridTextColumn Header="Date" Binding="{Binding [attendance_date]}" ElementStyle="{StaticResource CenterCell}" IsReadOnly="True" Width="125"/>
 
                         <!-- Manual IN Time Entry -->
                         <DataGridTemplateColumn Header="In Time (HH:MM)" Width="140">

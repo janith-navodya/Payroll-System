@@ -121,7 +121,9 @@ namespace PayrollManagement.Dialogs
             }
             else
             {
-                string msg = res != null && res.ContainsKey("message") ? res["message"].ToString() : "Error saving employee record.";
+                string msg = (res != null && res.ContainsKey("error") && res["error"] != null) ? res["error"].ToString() :
+                             (res != null && res.ContainsKey("message") && res["message"] != null) ? res["message"].ToString() :
+                             "Error saving employee record.";
                 MessageBox.Show(msg, "Save Failed", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }

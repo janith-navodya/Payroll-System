@@ -81,6 +81,12 @@ class EmployeeService:
     def update_employee(emp_id: int, data: Dict[str, Any]) -> bool:
         conn = get_connection()
         try:
+            cur = conn.execute("SELECT * FROM employees WHERE id = ?", (emp_id,)).fetchone()
+            if not cur:
+                return False
+            existing = dict(cur)
+            merged = {**existing, **{k: v for k, v in data.items() if v is not None}}
+
             with conn:
                 conn.execute("""
                     UPDATE employees SET
@@ -92,22 +98,22 @@ class EmployeeService:
                         updated_at = CURRENT_TIMESTAMP
                     WHERE id = ?
                 """, (
-                    data.get("employee_number", "").strip(),
-                    data.get("full_name", "").strip(),
-                    data.get("name_with_initials") or data.get("full_name", "").strip(),
-                    data.get("nic_number") or "",
-                    data.get("contact_number") or "",
-                    data.get("address") or "",
-                    data.get("designation") or "",
-                    data.get("date_joined") or date.today().isoformat(),
-                    float(data.get("basic_salary") or 0.0),
-                    data.get("employment_status") or "Active",
-                    int(data.get("shift_id") or 1),
-                    data.get("epf_member_number") or "",
-                    data.get("etf_member_number") or "",
-                    data.get("bank_name") or "",
-                    data.get("bank_branch") or "",
-                    data.get("bank_account_number") or "",
+                    str(merged.get("employee_number", "")).strip(),
+                    str(merged.get("full_name", "")).strip(),
+                    str(merged.get("name_with_initials") or merged.get("full_name", "")).strip(),
+                    str(merged.get("nic_number") or ""),
+                    str(merged.get("contact_number") or ""),
+                    str(merged.get("address") or ""),
+                    str(merged.get("designation") or ""),
+                    str(merged.get("date_joined") or date.today().isoformat()),
+                    float(merged.get("basic_salary") or 0.0),
+                    str(merged.get("employment_status") or "Active"),
+                    int(merged.get("shift_id") or 1),
+                    str(merged.get("epf_member_number") or ""),
+                    str(merged.get("etf_member_number") or ""),
+                    str(merged.get("bank_name") or ""),
+                    str(merged.get("bank_branch") or ""),
+                    str(merged.get("bank_account_number") or ""),
                     emp_id
                 ))
                 return True
@@ -121,6 +127,26 @@ class EmployeeService:
         try:
             with conn:
                 conn.execute("UPDATE employees SET employment_status = 'Inactive', updated_at = CURRENT_TIMESTAMP WHERE id = ?", (emp_id,))
+                return True
+        finally:
+            conn.close()
+
+    @staticmethod
+    def delete_employee(emp_id: int) -> bool:
+        """Deletes employee if no payroll runs exist for them; otherwise deactivates safely."""
+        conn = get_connection()
+        try:
+            with conn:
+                has_payroll = conn.execute(
+                    "SELECT COUNT(*) as cnt FROM payroll_details WHERE employee_id = ?", (emp_id,)
+                ).fetchone()["cnt"] > 0
+                if has_payroll:
+                    conn.execute("UPDATE employees SET employment_status = 'Inactive', updated_at = CURRENT_TIMESTAMP WHERE id = ?", (emp_id,))
+                else:
+                    conn.execute("DELETE FROM attendance WHERE employee_id = ?", (emp_id,))
+                    conn.execute("DELETE FROM employee_deductions WHERE employee_id = ?", (emp_id,))
+                    conn.execute("DELETE FROM employee_bonuses WHERE employee_id = ?", (emp_id,))
+                    conn.execute("DELETE FROM employees WHERE id = ?", (emp_id,))
                 return True
         finally:
             conn.close()

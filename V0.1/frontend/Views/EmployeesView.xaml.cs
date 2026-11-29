@@ -133,14 +133,17 @@ namespace PayrollManagement.Views
 
                 if (confirm == MessageBoxResult.Yes)
                 {
-                    var res = ApiClient.Post(string.Format("/api/employees/delete?id={0}", empId), new object());
+                    var res = ApiClient.Post(string.Format("/api/employees/delete?id={0}", empId), new Dictionary<string, object>());
                     if (res != null && res.ContainsKey("success") && Convert.ToBoolean(res["success"]))
                     {
                         RefreshData();
                     }
                     else
                     {
-                        MessageBox.Show("Failed to deactivate employee.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                        string errMsg = (res != null && res.ContainsKey("error") && res["error"] != null) ? res["error"].ToString() :
+                                        (res != null && res.ContainsKey("message") && res["message"] != null) ? res["message"].ToString() :
+                                        "Failed to deactivate employee.";
+                        MessageBox.Show(errMsg, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
                     }
                 }
             }
