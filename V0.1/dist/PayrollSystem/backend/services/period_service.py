@@ -101,3 +101,20 @@ class PeriodService:
                 return True
         finally:
             conn.close()
+
+    @staticmethod
+    def delete_period(period_id: int) -> bool:
+        """
+        Deletes a past payroll period and cleans associated runs, details, deductions, and bonuses.
+        """
+        conn = get_connection()
+        try:
+            with conn:
+                conn.execute("DELETE FROM payroll_details WHERE run_id IN (SELECT id FROM payroll_runs WHERE period_id = ?)", (period_id,))
+                conn.execute("DELETE FROM payroll_runs WHERE period_id = ?", (period_id,))
+                conn.execute("DELETE FROM employee_deductions WHERE period_id = ?", (period_id,))
+                conn.execute("DELETE FROM employee_bonuses WHERE period_id = ?", (period_id,))
+                conn.execute("DELETE FROM payroll_periods WHERE id = ?", (period_id,))
+                return True
+        finally:
+            conn.close()

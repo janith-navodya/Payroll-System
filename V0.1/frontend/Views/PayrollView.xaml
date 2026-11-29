@@ -46,6 +46,7 @@
                     <TextBlock Text="Payroll Period:" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource TextMainBrush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <ComboBox x:Name="CmbPeriods" SelectionChanged="CmbPeriods_SelectionChanged" Width="240" Height="36"/>
                     <Button Click="BtnNewPeriod_Click" Content="➕ New Period" Style="{StaticResource OutlineBtn}" Margin="8,0,0,0"/>
+                    <Button Click="BtnDeletePeriod_Click" Content="🗑️ Delete" Style="{StaticResource DangerBtn}" Margin="8,0,0,0" ToolTip="Delete the selected payroll period"/>
 
                     <Border x:Name="BadgePeriodStatus" Background="#162032" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="10,4" Margin="10,0,0,0" VerticalAlignment="Center">
                         <TextBlock x:Name="TxtPeriodStatusBadge" Text="Draft" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource WarningBrush}"/>

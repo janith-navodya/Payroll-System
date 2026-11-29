@@ -219,6 +219,15 @@ class PayrollApiHandler(BaseHTTPRequestHandler):
                 p_id = PeriodService.create_period(body)
                 self._send_json({"success": True, "id": p_id, "message": "Payroll period created successfully."})
 
+            elif path == "/api/periods/delete" or (path.startswith("/api/periods/") and path.endswith("/delete")):
+                params = urllib.parse.parse_qs(url.query)
+                p_id = int(params.get("id", [0])[0]) or int(body.get("id", 0)) or (int(path.split("/")[3]) if len(path.split("/")) > 3 else 0)
+                if p_id:
+                    PeriodService.delete_period(p_id)
+                    self._send_json({"success": True, "message": "Payroll period deleted successfully."})
+                else:
+                    self._send_json({"success": False, "error": "Period id is required."}, 400)
+
             elif path == "/api/deductions":
                 d_id = DeductionService.add_deduction(body)
                 self._send_json({"success": True, "id": d_id, "message": "Deduction saved successfully."})
@@ -305,6 +314,12 @@ class PayrollApiHandler(BaseHTTPRequestHandler):
                 emp_id = int(parts[3])
                 EmployeeService.delete_employee(emp_id)
                 self._send_json({"success": True, "message": "Employee removed/deactivated successfully"})
+
+            elif path.startswith("/api/periods/"):
+                parts = path.split("/")
+                p_id = int(parts[3])
+                PeriodService.delete_period(p_id)
+                self._send_json({"success": True, "message": "Payroll period deleted successfully."})
 
             elif path.startswith("/api/deductions/"):
                 d_id = int(path.split("/")[3])

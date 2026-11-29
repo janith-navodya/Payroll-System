@@ -198,6 +198,44 @@ namespace PayrollManagement.Views
             }
         }
 
+        private void BtnDeletePeriod_Click(object sender, RoutedEventArgs e)
+        {
+            if (currentPeriodId <= 0 || CmbPeriods == null || CmbPeriods.SelectedItem == null)
+            {
+                MessageBox.Show("Please select a payroll period to delete.", "Notice", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            int idx = CmbPeriods.SelectedIndex;
+            string periodName = "Selected Period";
+            if (idx >= 0 && idx < periods.Count && periods[idx].ContainsKey("period_name"))
+            {
+                periodName = periods[idx]["period_name"].ToString();
+            }
+
+            var confirm = MessageBox.Show(
+                string.Format("Are you sure you want to delete the payroll period '{0}'?\n\nThis will remove this period and clear any associated payroll runs for this period.\n\nNote: General employee details and attendance entries are preserved.", periodName),
+                "Confirm Delete Payroll Period",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning
+            );
+
+            if (confirm == MessageBoxResult.Yes)
+            {
+                var res = ApiClient.Post(string.Format("/api/periods/delete?id={0}", currentPeriodId), new Dictionary<string, object>());
+                if (res != null && res.ContainsKey("success") && Convert.ToBoolean(res["success"]))
+                {
+                    MessageBox.Show("Payroll period deleted successfully.", "Period Deleted", MessageBoxButton.OK, MessageBoxImage.Information);
+                    LoadPeriods();
+                }
+                else
+                {
+                    string err = (res != null && res.ContainsKey("error")) ? res["error"].ToString() : "Failed to delete payroll period.";
+                    MessageBox.Show(err, "Delete Failed", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            }
+        }
+
         private void BtnAddBonus_Click(object sender, RoutedEventArgs e)
         {
             if (currentPeriodId <= 0)
