@@ -7,7 +7,12 @@ namespace PayrollManagement.Services
 {
     public static class ThemeManager
     {
-        public static bool IsDarkMode { get; private set; } = true;
+        private static bool _isDarkMode = true;
+        public static bool IsDarkMode
+        {
+            get { return _isDarkMode; }
+            private set { _isDarkMode = value; }
+        }
 
         public static event Action ThemeChanged;
 
@@ -98,7 +103,11 @@ namespace PayrollManagement.Services
                 SetBrush(res, "ScrollbarTrackBrush", Color.FromRgb(241, 245, 249));
             }
 
-            ThemeChanged?.Invoke();
+            Action handler = ThemeChanged;
+            if (handler != null)
+            {
+                handler();
+            }
         }
 
         private static void SetBrush(ResourceDictionary res, string key, Color color)

@@ -46,7 +46,8 @@ namespace PayrollManagement
             for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(parent); i++)
             {
                 var child = System.Windows.Media.VisualTreeHelper.GetChild(parent, i);
-                if (child is T typedChild) return typedChild;
+                T typedChild = child as T;
+                if (typedChild != null) return typedChild;
                 var childOfChild = FindVisualChild<T>(child);
                 if (childOfChild != null) return childOfChild;
             }

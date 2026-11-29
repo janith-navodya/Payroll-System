@@ -214,10 +214,12 @@ class PayrollApiHandler(BaseHTTPRequestHandler):
                 rows = body.get("rows", [])
                 cnt = AttendanceService.save_daily_sheet(t_date, rows)
                 self._send_json({"success": True, "saved_count": cnt, "message": f"Saved {cnt} attendance records."})
+                threading.Thread(target=BackupService.auto_backup, args=("AttendanceDaily",), daemon=True).start()
 
             elif path == "/api/periods":
                 p_id = PeriodService.create_period(body)
                 self._send_json({"success": True, "id": p_id, "message": "Payroll period created successfully."})
+                threading.Thread(target=BackupService.auto_backup, args=("PeriodCreate",), daemon=True).start()
 
             elif path == "/api/periods/delete" or (path.startswith("/api/periods/") and path.endswith("/delete")):
                 params = urllib.parse.parse_qs(url.query)
@@ -225,6 +227,7 @@ class PayrollApiHandler(BaseHTTPRequestHandler):
                 if p_id:
                     PeriodService.delete_period(p_id)
                     self._send_json({"success": True, "message": "Payroll period deleted successfully."})
+                    threading.Thread(target=BackupService.auto_backup, args=("PeriodDelete",), daemon=True).start()
                 else:
                     self._send_json({"success": False, "error": "Period id is required."}, 400)
 
@@ -241,6 +244,8 @@ class PayrollApiHandler(BaseHTTPRequestHandler):
                 approved_by = body.get("approved_by", "Authorized User")
                 res = PayrollService.approve_payroll(p_id, approved_by)
                 self._send_json(res)
+                if res.get("success"):
+                    threading.Thread(target=BackupService.auto_backup, args=("PayrollApprove",), daemon=True).start()
 
             elif path == "/api/payroll/export_excel":
                 p_id = int(body.get("period_id"))
@@ -340,8 +345,25 @@ class PayrollApiHandler(BaseHTTPRequestHandler):
         # Concise logging
         pass
 
+def _start_auto_backup_worker():
+    """Background worker that periodically ensures Documents/PayrollSystem_Backups has an updated copy."""
+    import time
+    time.sleep(3) # Wait for initial start
+    try:
+        BackupService.auto_backup("Startup")
+    except Exception as e:
+        print(f"Startup backup notice: {e}")
+
+    while True:
+        try:
+            time.sleep(1800) # Every 30 minutes
+            BackupService.auto_backup("Periodic")
+        except Exception:
+            pass
+
 def run_server(port: int = 54321):
     init_database()
+    threading.Thread(target=_start_auto_backup_worker, daemon=True).start()
     server_address = ("127.0.0.1", port)
     httpd = ThreadedHTTPServer(server_address, PayrollApiHandler)
     print(f"Payroll Backend API Server running at http://127.0.0.1:{port}")

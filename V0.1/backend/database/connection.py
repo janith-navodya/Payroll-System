@@ -45,6 +45,29 @@ def get_backup_dir() -> Path:
     backup_dir.mkdir(parents=True, exist_ok=True)
     return backup_dir
 
+def get_documents_backup_dir() -> Path:
+    """Returns the user Documents backup directory: C:\\Users\\<user>\\Documents\\PayrollSystem_Backups."""
+    candidates = []
+    # 1. Standard home Documents
+    candidates.append(Path.home() / "Documents" / "PayrollSystem_Backups")
+    # 2. Windows USERPROFILE environment variable
+    user_prof = os.environ.get("USERPROFILE")
+    if user_prof:
+        candidates.append(Path(user_prof) / "Documents" / "PayrollSystem_Backups")
+    # 3. OneDrive Documents if redirected
+    onedrive = os.environ.get("OneDrive")
+    if onedrive:
+        candidates.append(Path(onedrive) / "Documents" / "PayrollSystem_Backups")
+
+    for cand in candidates:
+        try:
+            cand.mkdir(parents=True, exist_ok=True)
+            return cand
+        except Exception:
+            continue
+    # Fallback to local backup dir
+    return get_backup_dir()
+
 def create_pre_migration_backup(reason: str = "auto_pre_migration") -> Optional[str]:
     """Create a safe snapshot of the database before any schema change or restore."""
     db_path = get_db_path()
