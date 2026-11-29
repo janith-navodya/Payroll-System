@@ -24,7 +24,7 @@ namespace PayrollManagement.Services
                 var req = (HttpWebRequest)WebRequest.Create(BaseUrl + "/api/health");
                 req.Proxy = null;
                 req.Method = "GET";
-                req.Timeout = 2000;
+                req.Timeout = 1200;
                 using (var resp = (HttpWebResponse)req.GetResponse())
                 {
                     return resp.StatusCode == HttpStatusCode.OK;
@@ -43,7 +43,7 @@ namespace PayrollManagement.Services
                 var req = (HttpWebRequest)WebRequest.Create(BaseUrl + endpoint);
                 req.Proxy = null;
                 req.Method = "GET";
-                req.Timeout = 15000;
+                req.Timeout = 5000;
                 using (var resp = (HttpWebResponse)req.GetResponse())
                 using (var reader = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
                 {
@@ -81,7 +81,7 @@ namespace PayrollManagement.Services
                 var req = (HttpWebRequest)WebRequest.Create(BaseUrl + endpoint);
                 req.Proxy = null;
                 req.Method = "DELETE";
-                req.Timeout = 15000;
+                req.Timeout = 5000;
                 using (var resp = (HttpWebResponse)req.GetResponse())
                 using (var reader = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
                 {
@@ -110,7 +110,7 @@ namespace PayrollManagement.Services
                 req.Proxy = null;
                 req.Method = method;
                 req.ContentType = "application/json; charset=utf-8";
-                req.Timeout = 20000;
+                req.Timeout = 8000;
 
                 string jsonBody = serializer.Serialize(data);
                 byte[] bytes = Encoding.UTF8.GetBytes(jsonBody);

@@ -300,7 +300,7 @@ class PayrollApiHandler(BaseHTTPRequestHandler):
         url = urllib.parse.urlparse(self.path)
         path = url.path.rstrip("/")
         try:
-            elif path.startswith("/api/employees/"):
+            if path.startswith("/api/employees/"):
                 parts = path.split("/")
                 emp_id = int(parts[3])
                 EmployeeService.delete_employee(emp_id)

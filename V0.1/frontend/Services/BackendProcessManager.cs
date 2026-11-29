@@ -16,7 +16,6 @@ namespace PayrollManagement.Services
                 return true;
             }
 
-            // Start backend process
             string appDir = AppDomain.CurrentDomain.BaseDirectory;
             string workspaceDir = Path.GetFullPath(Path.Combine(appDir, @"..\..\..")); // in dev mode
             if (!Directory.Exists(Path.Combine(workspaceDir, "backend")))
@@ -34,18 +33,13 @@ namespace PayrollManagement.Services
                 backendScript = Path.Combine(appDir, "backend", "server.py");
             }
 
-            // Find python
-            string pythonExe = "python.exe";
-            if (File.Exists(Path.Combine(appDir, "python", "python.exe")))
-            {
-                pythonExe = Path.Combine(appDir, "python", "python.exe");
-            }
+            string pythonExe = FindPythonExe();
 
             try
             {
                 var psi = new ProcessStartInfo();
                 psi.FileName = pythonExe;
-                psi.Arguments = "-u -m backend.server 54321";
+                psi.Arguments = string.Format("-u \"{0}\" 54321", backendScript);
                 psi.WorkingDirectory = workspaceDir;
                 psi.CreateNoWindow = true;
                 psi.UseShellExecute = false;
@@ -53,22 +47,84 @@ namespace PayrollManagement.Services
 
                 backendProcess = Process.Start(psi);
 
-                // Wait up to 10 seconds for backend to start
-                for (int i = 0; i < 20; i++)
+                // Fast poll up to 5 seconds (25 * 200ms)
+                for (int i = 0; i < 25; i++)
                 {
-                    Thread.Sleep(500);
+                    Thread.Sleep(200);
                     if (ApiClient.CheckHealth())
                     {
                         return true;
+                    }
+
+                    if (backendProcess != null && backendProcess.HasExited)
+                    {
+                        try
+                        {
+                            File.AppendAllText("error.log", string.Format("[{0}] Python backend exited immediately with code {1}.\n", DateTime.Now, backendProcess.ExitCode));
+                        }
+                        catch { }
+                        break;
                     }
                 }
             }
             catch (Exception ex)
             {
-                Trace.WriteLine("Failed to launch Python backend: " + ex.Message);
+                try
+                {
+                    File.AppendAllText("error.log", string.Format("[{0}] Failed to launch Python backend: {1}\n", DateTime.Now, ex.Message));
+                }
+                catch { }
             }
 
             return ApiClient.CheckHealth();
+        }
+
+        private static string FindPythonExe()
+        {
+            string appDir = AppDomain.CurrentDomain.BaseDirectory;
+            // 1. Embedded / local python folder
+            string localPython = Path.Combine(appDir, "python", "python.exe");
+            if (File.Exists(localPython)) return localPython;
+
+            // 2. Check LocalAppData Programs\Python
+            try
+            {
+                string localApp = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+                if (!string.IsNullOrEmpty(localApp))
+                {
+                    string pyDir = Path.Combine(localApp, "Programs", "Python");
+                    if (Directory.Exists(pyDir))
+                    {
+                        var dirs = Directory.GetDirectories(pyDir, "Python*");
+                        Array.Sort(dirs);
+                        Array.Reverse(dirs); // newest version first
+                        foreach (var d in dirs)
+                        {
+                            string p = Path.Combine(d, "python.exe");
+                            if (File.Exists(p)) return p;
+                        }
+                    }
+                }
+            }
+            catch { }
+
+            // 3. Check Program Files
+            try
+            {
+                string progFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+                if (!string.IsNullOrEmpty(progFiles))
+                {
+                    foreach (string v in new[] { "Python313", "Python312", "Python311", "Python310", "Python39", "Python38" })
+                    {
+                        string p = Path.Combine(progFiles, v, "python.exe");
+                        if (File.Exists(p)) return p;
+                    }
+                }
+            }
+            catch { }
+
+            // 4. Default to system PATH
+            return "python.exe";
         }
 
         public static void StopBackend()
