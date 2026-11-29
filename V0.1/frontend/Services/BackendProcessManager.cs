@@ -27,20 +27,40 @@ namespace PayrollManagement.Services
                 workspaceDir = appDir; // production installed mode
             }
 
-            string backendScript = Path.Combine(workspaceDir, "backend", "server.py");
-            if (!File.Exists(backendScript))
+            string standaloneServer = Path.Combine(appDir, "server.exe");
+            if (!File.Exists(standaloneServer))
             {
-                backendScript = Path.Combine(appDir, "backend", "server.py");
+                standaloneServer = Path.Combine(appDir, "backend", "server.exe");
             }
-
-            string pythonExe = FindPythonExe();
+            if (!File.Exists(standaloneServer))
+            {
+                standaloneServer = Path.Combine(workspaceDir, "backend", "server.exe");
+            }
 
             try
             {
                 var psi = new ProcessStartInfo();
-                psi.FileName = pythonExe;
-                psi.Arguments = string.Format("-u \"{0}\" 54321", backendScript);
-                psi.WorkingDirectory = workspaceDir;
+                if (File.Exists(standaloneServer))
+                {
+                    // 1. Standalone native executable (Zero dependencies, no Python needed)
+                    psi.FileName = standaloneServer;
+                    psi.Arguments = "54321";
+                    psi.WorkingDirectory = appDir;
+                }
+                else
+                {
+                    // 2. Fallback to installed Python script
+                    string backendScript = Path.Combine(workspaceDir, "backend", "server.py");
+                    if (!File.Exists(backendScript))
+                    {
+                        backendScript = Path.Combine(appDir, "backend", "server.py");
+                    }
+                    string pythonExe = FindPythonExe();
+                    psi.FileName = pythonExe;
+                    psi.Arguments = string.Format("-u \"{0}\" 54321", backendScript);
+                    psi.WorkingDirectory = workspaceDir;
+                }
+
                 psi.CreateNoWindow = true;
                 psi.UseShellExecute = false;
                 psi.WindowStyle = ProcessWindowStyle.Hidden;

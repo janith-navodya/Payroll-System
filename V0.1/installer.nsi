@@ -111,7 +111,8 @@ Section "Uninstall"
     Delete "$INSTDIR\Uninstall.exe"
     Delete "$INSTDIR\error.log"
 
-    ; Clean backend py files
+    ; Clean backend files
+    Delete "$INSTDIR\backend\server.exe"
     RMDir /r "$INSTDIR\backend\engines"
     RMDir /r "$INSTDIR\backend\services"
     RMDir /r "$INSTDIR\backend\database"
