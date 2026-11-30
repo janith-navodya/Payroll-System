@@ -12,10 +12,105 @@ namespace PayrollManagement.Views
         private List<Dictionary<string, object>> currentEmployees = new List<Dictionary<string, object>>();
         private bool isLoaded = false;
 
+        private ScrollViewer scrollViewerEmployees = null;
+        private ScrollViewer scrollViewerActions = null;
+        private bool isSyncingScroll = false;
+        private bool isSyncingSelection = false;
+
         public EmployeesView()
         {
             InitializeComponent();
             isLoaded = true;
+            Loaded += (s, e) => Dispatcher.BeginInvoke(new Action(EnsureScrollViewers), System.Windows.Threading.DispatcherPriority.Loaded);
+        }
+
+        private ScrollViewer GetScrollViewer(DependencyObject dep)
+        {
+            if (dep == null) return null;
+            for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(dep); i++)
+            {
+                var child = System.Windows.Media.VisualTreeHelper.GetChild(dep, i);
+                var sv = child as ScrollViewer;
+                if (sv != null) return sv;
+                var sub = GetScrollViewer(child);
+                if (sub != null) return sub;
+            }
+            return null;
+        }
+
+        private void EnsureScrollViewers()
+        {
+            if (scrollViewerEmployees == null && GridEmployees != null)
+            {
+                scrollViewerEmployees = GetScrollViewer(GridEmployees);
+                if (scrollViewerEmployees != null)
+                {
+                    scrollViewerEmployees.ScrollChanged += (s, e) =>
+                    {
+                        if (isSyncingScroll) return;
+                        isSyncingScroll = true;
+                        if (scrollViewerActions != null && e.VerticalChange != 0)
+                        {
+                            scrollViewerActions.ScrollToVerticalOffset(e.VerticalOffset);
+                        }
+                        isSyncingScroll = false;
+                    };
+                }
+            }
+
+            if (scrollViewerActions == null && GridActions != null)
+            {
+                scrollViewerActions = GetScrollViewer(GridActions);
+                if (scrollViewerActions != null)
+                {
+                    scrollViewerActions.ScrollChanged += (s, e) =>
+                    {
+                        if (isSyncingScroll) return;
+                        isSyncingScroll = true;
+                        if (scrollViewerEmployees != null && e.VerticalChange != 0)
+                        {
+                            scrollViewerEmployees.ScrollToVerticalOffset(e.VerticalOffset);
+                        }
+                        isSyncingScroll = false;
+                    };
+                }
+            }
+        }
+
+        private void Grid_PreviewMouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
+        {
+            EnsureScrollViewers();
+            if (scrollViewerActions != null && e.Delta != 0)
+            {
+                double newOffset = scrollViewerActions.VerticalOffset - (e.Delta / 3.0);
+                if (newOffset < 0) newOffset = 0;
+                if (newOffset > scrollViewerActions.ScrollableHeight) newOffset = scrollViewerActions.ScrollableHeight;
+
+                isSyncingScroll = true;
+                scrollViewerActions.ScrollToVerticalOffset(newOffset);
+                if (scrollViewerEmployees != null)
+                {
+                    scrollViewerEmployees.ScrollToVerticalOffset(newOffset);
+                }
+                isSyncingScroll = false;
+                e.Handled = true;
+            }
+        }
+
+        private void GridEmployees_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (isSyncingSelection || GridActions == null) return;
+            isSyncingSelection = true;
+            GridActions.SelectedIndex = GridEmployees.SelectedIndex;
+            isSyncingSelection = false;
+        }
+
+        private void GridActions_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (isSyncingSelection || GridEmployees == null) return;
+            isSyncingSelection = true;
+            GridEmployees.SelectedIndex = GridActions.SelectedIndex;
+            isSyncingSelection = false;
         }
 
         public void RefreshData()
@@ -58,6 +153,14 @@ namespace PayrollManagement.Views
 
             GridEmployees.ItemsSource = null;
             GridEmployees.ItemsSource = currentEmployees;
+
+            if (GridActions != null)
+            {
+                GridActions.ItemsSource = null;
+                GridActions.ItemsSource = currentEmployees;
+            }
+
+            Dispatcher.BeginInvoke(new Action(EnsureScrollViewers), System.Windows.Threading.DispatcherPriority.Background);
             TxtRecordCount.Text = string.Format("Total Employees: {0}", currentEmployees.Count);
         }
 

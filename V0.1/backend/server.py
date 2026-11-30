@@ -254,6 +254,13 @@ class PayrollApiHandler(BaseHTTPRequestHandler):
                 saved = ExcelService.export_payroll_workbook(p_id, target_path)
                 self._send_json({"success": True, "saved_path": saved, "message": "Excel workbook generated successfully."})
 
+            elif path == "/api/reports/export_excel":
+                report_type = body.get("report_type", "payroll_summary")
+                p_id = int(body.get("period_id", 0)) or None
+                target_path = body.get("filepath")
+                saved = ExcelService.export_report_workbook(report_type, p_id, target_path)
+                self._send_json({"success": True, "saved_path": saved, "message": "Excel report exported successfully."})
+
             elif path == "/api/reports/pdf_payslip":
                 emp_id = int(body.get("employee_id"))
                 p_id = int(body.get("period_id"))

@@ -399,20 +399,46 @@ namespace PayrollManagement.Views
                 return;
             }
 
+            string selected = CmbReportType != null && CmbReportType.SelectedItem != null 
+                ? ((ComboBoxItem)CmbReportType.SelectedItem).Content.ToString() 
+                : "Payroll Summary";
+
+            string repType = "payroll_summary";
+            string filePrefix = "Payroll_Summary";
+
+            if (selected.Contains("EPF/ETF")) { repType = "epf_etf_summary"; filePrefix = "EPF_ETF_Remittance"; }
+            else if (selected.Contains("Attendance Summary")) { repType = "attendance_summary"; filePrefix = "Attendance_Summary"; }
+            else if (selected.Contains("Late")) { repType = "late_report"; filePrefix = "Late_Attendance_Report"; }
+            else if (selected.Contains("Overtime")) { repType = "ot_report"; filePrefix = "Overtime_Hours_Report"; }
+            else if (selected.Contains("Advances")) { repType = "deductions_report"; filePrefix = "Advances_Loans_Report"; }
+            else if (selected.Contains("Bonuses")) { repType = "bonuses_report"; filePrefix = "Bonuses_Allowances_Report"; }
+            else if (selected.Contains("Payslip")) { repType = "payroll_summary"; filePrefix = "Employee_Payslip"; }
+
+            string pName = currentPeriodId.ToString();
+            if (CmbReportPeriod != null && CmbReportPeriod.SelectedIndex >= 0 && CmbReportPeriod.SelectedIndex < periodList.Count)
+            {
+                var p = periodList[CmbReportPeriod.SelectedIndex];
+                if (p.ContainsKey("period_name") && p["period_name"] != null)
+                {
+                    pName = p["period_name"].ToString().Replace(" ", "_").Replace("/", "-");
+                }
+            }
+
             var sfd = new SaveFileDialog();
             sfd.Filter = "Excel Workbook (*.xlsx)|*.xlsx";
-            sfd.FileName = string.Format("Payroll_Report_{0}.xlsx", currentPeriodId);
+            sfd.FileName = string.Format("{0}_{1}.xlsx", filePrefix, pName);
 
             if (sfd.ShowDialog() == true)
             {
                 var payload = new Dictionary<string, object>();
+                payload["report_type"] = repType;
                 payload["period_id"] = currentPeriodId;
                 payload["filepath"] = sfd.FileName;
 
-                var res = ApiClient.Post("/api/payroll/export_excel", payload);
+                var res = ApiClient.Post("/api/reports/export_excel", payload);
                 if (res != null && res.ContainsKey("success") && Convert.ToBoolean(res["success"]))
                 {
-                    var open = MessageBox.Show("Excel sheet exported successfully!\nWould you like to open it now?", "Export Success", MessageBoxButton.YesNo, MessageBoxImage.Information);
+                    var open = MessageBox.Show(string.Format("{0} exported to Excel successfully!\nWould you like to open it now?", selected), "Export Success", MessageBoxButton.YesNo, MessageBoxImage.Information);
                     if (open == MessageBoxResult.Yes)
                     {
                         System.Diagnostics.Process.Start(sfd.FileName);
@@ -420,7 +446,8 @@ namespace PayrollManagement.Views
                 }
                 else
                 {
-                    MessageBox.Show("Failed to export Excel payroll sheet.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                    string errMsg = res != null && res.ContainsKey("error") ? res["error"].ToString() : "Failed to export Excel report.";
+                    MessageBox.Show(errMsg, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             }
         }

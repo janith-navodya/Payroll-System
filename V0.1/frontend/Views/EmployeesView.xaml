@@ -63,7 +63,7 @@
             </DockPanel>
         </Border>
 
-        <!-- Employee Table -->
+        <!-- Employee Table with Frozen Actions Column & Smooth Left-Right Scroller -->
         <Border Grid.Row="1" Style="{StaticResource CardStyle}" Padding="0">
             <Grid>
                 <Grid.RowDefinitions>
@@ -71,32 +71,59 @@
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
 
-                <DataGrid x:Name="GridEmployees" Grid.Row="0" BorderThickness="0" FrozenColumnCount="2" IsReadOnly="True"
-                          ScrollViewer.CanContentScroll="False" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="Emp ID" Binding="{Binding [employee_number]}" ElementStyle="{StaticResource CenterCell}" Width="100"/>
-                        <DataGridTextColumn Header="Full Name" Binding="{Binding [full_name]}" ElementStyle="{StaticResource LeftCell}" Width="2*" MinWidth="220"/>
-                        <DataGridTextColumn Header="Designation" Binding="{Binding [designation]}" ElementStyle="{StaticResource LeftCell}" Width="1.5*" MinWidth="140"/>
-                        <DataGridTextColumn Header="Basic Salary" Binding="{Binding [basic_salary_formatted]}" ElementStyle="{StaticResource RightCell}" Width="140"/>
-                        <DataGridTextColumn Header="NIC Number" Binding="{Binding [nic_number]}" ElementStyle="{StaticResource CenterCell}" Width="130"/>
-                        <DataGridTextColumn Header="Contact" Binding="{Binding [contact_number]}" ElementStyle="{StaticResource CenterCell}" Width="120"/>
-                        <DataGridTextColumn Header="Joining Date" Binding="{Binding [date_joined]}" ElementStyle="{StaticResource CenterCell}" Width="110"/>
-                        <DataGridTextColumn Header="Status" Binding="{Binding [employment_status]}" ElementStyle="{StaticResource CenterCell}" Width="90"/>
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="235"/>
+                    </Grid.ColumnDefinitions>
 
-                        <!-- Action Column -->
-                        <DataGridTemplateColumn Header="Actions" Width="220">
-                            <DataGridTemplateColumn.CellTemplate>
-                                <DataTemplate>
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
-                                        <Button Content="Edit" Click="BtnEdit_Click" Style="{StaticResource OutlineBtn}" Padding="10,3" FontSize="11" Margin="0,0,6,0"/>
-                                        <Button Content="History" Click="BtnHistory_Click" Style="{StaticResource OutlineBtn}" Padding="10,3" FontSize="11" Margin="0,0,6,0"/>
-                                        <Button Content="Deactivate" Click="BtnDeactivate_Click" Style="{StaticResource DangerBtn}" Padding="10,3" FontSize="11"/>
-                                    </StackPanel>
-                                </DataTemplate>
-                            </DataGridTemplateColumn.CellTemplate>
-                        </DataGridTemplateColumn>
-                    </DataGrid.Columns>
-                </DataGrid>
+                    <!-- Scrollable Details Table with Dedicated Horizontal Scroller -->
+                    <DataGrid x:Name="GridEmployees" Grid.Column="0" BorderThickness="0" IsReadOnly="True"
+                              RowHeight="46"
+                              ScrollViewer.CanContentScroll="False" 
+                              ScrollViewer.HorizontalScrollBarVisibility="Visible" 
+                              ScrollViewer.VerticalScrollBarVisibility="Hidden"
+                              SelectionMode="Single"
+                              PreviewMouseWheel="Grid_PreviewMouseWheel"
+                              SelectionChanged="GridEmployees_SelectionChanged">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Emp ID" Binding="{Binding [employee_number]}" ElementStyle="{StaticResource CenterCell}" Width="100"/>
+                            <DataGridTextColumn Header="Full Name" Binding="{Binding [full_name]}" ElementStyle="{StaticResource LeftCell}" Width="240"/>
+                            <DataGridTextColumn Header="Designation" Binding="{Binding [designation]}" ElementStyle="{StaticResource LeftCell}" Width="160"/>
+                            <DataGridTextColumn Header="Basic Salary" Binding="{Binding [basic_salary_formatted]}" ElementStyle="{StaticResource RightCell}" Width="150"/>
+                            <DataGridTextColumn Header="NIC Number" Binding="{Binding [nic_number]}" ElementStyle="{StaticResource CenterCell}" Width="140"/>
+                            <DataGridTextColumn Header="Contact" Binding="{Binding [contact_number]}" ElementStyle="{StaticResource CenterCell}" Width="130"/>
+                            <DataGridTextColumn Header="Joining Date" Binding="{Binding [date_joined]}" ElementStyle="{StaticResource CenterCell}" Width="120"/>
+                            <DataGridTextColumn Header="Status" Binding="{Binding [employment_status]}" ElementStyle="{StaticResource CenterCell}" Width="100"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+
+                    <!-- Pinned Actions Column (100% Frozen on Right Side) -->
+                    <Border Grid.Column="1" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0">
+                        <DataGrid x:Name="GridActions" BorderThickness="0" IsReadOnly="True" Width="235"
+                                  RowHeight="46"
+                                  ScrollViewer.CanContentScroll="False" 
+                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled" 
+                                  ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                  SelectionMode="Single"
+                                  PreviewMouseWheel="Grid_PreviewMouseWheel"
+                                  SelectionChanged="GridActions_SelectionChanged">
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn Header="Actions" Width="218">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                                <Button Content="Edit" Click="BtnEdit_Click" Style="{StaticResource OutlineBtn}" Padding="9,3" FontSize="11" Margin="0,0,5,0"/>
+                                                <Button Content="History" Click="BtnHistory_Click" Style="{StaticResource OutlineBtn}" Padding="9,3" FontSize="11" Margin="0,0,5,0"/>
+                                                <Button Content="Deactivate" Click="BtnDeactivate_Click" Style="{StaticResource DangerBtn}" Padding="9,3" FontSize="11"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
+                </Grid>
 
                 <!-- Footer Summary -->
                 <Border Grid.Row="1" Background="{DynamicResource CardSubtleBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1,0,0" Padding="18,12">

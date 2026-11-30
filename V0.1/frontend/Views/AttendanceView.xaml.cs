@@ -73,6 +73,32 @@ namespace PayrollManagement.Views
             RefreshData();
         }
 
+        private void BtnPrevDay_Click(object sender, RoutedEventArgs e)
+        {
+            if (DpAttendanceDate != null)
+            {
+                DateTime current = DpAttendanceDate.SelectedDate ?? DateTime.Today;
+                DpAttendanceDate.SelectedDate = current.AddDays(-1);
+            }
+        }
+
+        private void BtnNextDay_Click(object sender, RoutedEventArgs e)
+        {
+            if (DpAttendanceDate != null)
+            {
+                DateTime current = DpAttendanceDate.SelectedDate ?? DateTime.Today;
+                DpAttendanceDate.SelectedDate = current.AddDays(1);
+            }
+        }
+
+        private void BtnToday_Click(object sender, RoutedEventArgs e)
+        {
+            if (DpAttendanceDate != null)
+            {
+                DpAttendanceDate.SelectedDate = DateTime.Today;
+            }
+        }
+
         private void TxtTime_LostFocus(object sender, RoutedEventArgs e)
         {
             var tb = sender as TextBox;
